@@ -55,7 +55,7 @@ Release 1 is built as one vertical slice at a time. Each step ends with passing 
 ### Next action
 
 Step 4, academic structure. Decided with the user on 2026-11-29 (CONTEXT.md): each School names its own class levels; sections are lettered A, B, C…; subjects are School-wide, and each class level has its own subject list; each School sets its own year and term dates. Build order:
-1. ~~The School-side shell~~ **done**: `modules/authorization/permissions.ts` (the role → permission map), `server/tenant/school-context.ts` (`authorizeSchool`, `requireSchool`, `inBranchScope`), the `/school/[schoolId]` layout and overview, and home-page links. 64 tests; HTTP smoke test as the seeded teacher.
+1. ~~The School-side shell~~ **done**: `modules/authorization/permissions.ts` (the role → permission map), `server/tenant/school-context.ts` (`authorizeSchool`, `requireSchool`, `inBranchScope`), the `/school/[schoolId]` layout and overview, and home-page links. 60 tests; HTTP smoke test as the seeded teacher.
 2. Academic years and terms (no overlaps; exclusion constraints).
 3. Class levels, subjects, and class level subjects.
 4. Sections per Branch and year.
