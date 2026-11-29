@@ -54,7 +54,13 @@ Release 1 is built as one vertical slice at a time. Each step ends with passing 
 
 ### Next action
 
-Step 4, academic structure. First interview the user on anything still open: grade or class-level names, how sections are named, and whether subjects differ by class level.
+Step 4, academic structure. Decided with the user on 2026-11-29 (CONTEXT.md): each School names its own class levels; sections are lettered A, B, C…; subjects are School-wide, and each class level has its own subject list; each School sets its own year and term dates. Build order:
+1. The School-side shell: `/school/[schoolId]` routes guarded by `checkSchoolAccess` plus a role and permission check (`modules/authorization`, ADR 0004).
+2. Academic years and terms (no overlaps; exclusion constraints).
+3. Class levels, subjects, and class level subjects.
+4. Sections per Branch and year.
+5. Staff profiles, inviting staff from the School side, and teacher assignments (the `TEACHER`-only composite foreign key, ADR 0004).
+6. The School calendar.
 
 ## Steps
 

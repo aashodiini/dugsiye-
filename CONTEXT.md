@@ -135,7 +135,16 @@ What a student owes at go-live, carried over from the old records as one line on
 ## Year end
 
 **Class level**
-An ordered step in a School's structure, such as Grade 1 to Grade 8, or Form 1 to Form 4. Each level has a `levelOrder`. Students are promoted from one level to the next, and students at the highest level graduate.
+An ordered step in a School's structure, such as Grade 1 to Grade 8, or Form 1 to Form 4. Each School defines its own class levels, with a bilingual name and a `levelOrder`, so it can run only primary, only secondary, or both. Students are promoted from one level to the next, and students at the highest level graduate.
+
+**Section**
+One group of students in a class level at one Branch, for one academic year. Sections are named by letter (A, B, C…), the same in both languages, so a section reads "Form 2-A". A letter is unique per class level, Branch, and academic year.
+
+**Subject**
+Something taught, such as Xisaab / Mathematics, with a bilingual name, defined once for the whole School. Each class level has its own list of subjects (**class level subjects**). For example, Form 3 includes Chemistry and Grade 1 does not.
+
+**Academic year and term**
+Each School sets the start and end dates of its academic years and of the terms within them. A School's years never overlap, and every term lies inside its year. Terms within a year never overlap.
 
 **Promotion rule**
 A School setting that suggests each student's outcome at year end from their results, for example "average of subject results ≥ 50 means promote, otherwise repeat". Students with no results are marked "needs review". The rule only makes a suggestion and never decides.
