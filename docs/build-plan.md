@@ -47,9 +47,14 @@ Release 1 is built as one vertical slice at a time. Each step ends with passing 
   - Invitations: `revokeInvitation`, `ALREADY_INVITED`, and at most 100 invitations per School per day. All are audited.
   - Administrator sign-ins are audited once they're complete, never at the password step alone.
 
+- **Step 3b (platform screens) is done.** An HTTP smoke test ran against the production build, including form posts without JavaScript:
+  - `/platform`: the School list. `/platform/schools/new`: create a School, its first Branch, and its first administrator. `/platform/schools/[schoolId]`: Branches, administrators, pending invitations (revoke), status actions with a reason, and history.
+  - `app/platform/actions.ts`: every action re-checks `requirePlatformAdmin()`.
+  - The dev database still holds the smoke-test administrator `smoke-admin@dugsiye.invalid` and the suspended School `Dugsiga Smoke`. The audit log is append-only, so their history stays.
+
 ### Next action
 
-Step 3b: platform screens. A School list, a "new School" form, and a School page with Branches, administrators, pending invitations, status actions with a reason, and history.
+Step 4, academic structure. First interview the user on anything still open: grade or class-level names, how sections are named, and whether subjects differ by class level.
 
 ## Steps
 
@@ -57,7 +62,7 @@ Step 3b: platform screens. A School list, a "new School" form, and a School page
 |---|---|---|---|
 | 1 | Foundation | Schema core, RLS migration, `forSchool`/`platformDb`, isolation tests | Done |
 | 2 | Sign-in | Better Auth: phone OTP + email, Platform admin email + 2FA, invitations, `CodeSender` interface (console sender in dev), rate limits; `preferredLocale`; `so`/`en` message catalogues; locale from preference, not URL (ADR 0007, 0008) | Done |
-| 3 | Platform admin | Create School (School + first Branch + admin invitation in one transaction), suspend and reactivate, archive; status checked on every request | |
+| 3 | Platform admin | Create School (School + first Branch + admin invitation in one transaction), suspend and reactivate, archive; status checked on every request | Done |
 | 4 | Academic structure | Academic years, terms, class levels (`levelOrder`), sections, subjects (bilingual names), staff profiles, teacher assignments (`TEACHER`-only composite FK), school calendar | |
 | 5 | Students | Somali name parts, admission numbers, guardians + links + guardian match, enrollment, Branch transfer (zero-balance rule) | |
 | 6 | Finance | Fee structures, monthly invoices, invoice lines, payments, allocations, arrangements (exclusion constraint), reversals, adjustments, receipts + Branch counters, `invoice_balance` view | |

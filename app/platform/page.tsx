@@ -1,42 +1,72 @@
+import Link from "next/link";
 import { Suspense } from "react";
-import { LanguageSwitcher } from "@/app/language-switcher";
-import { SignOutButton } from "@/app/sign-out-button";
-import { format } from "@/i18n/locales";
 import { getMessages } from "@/server/i18n/locale";
-import { platformDb } from "@/server/platform/db";
 import { requirePlatformAdmin } from "@/server/platform/guard";
+import { listSchools } from "@/server/platform/schools";
+import { PlatformHeader, StatusBadge } from "./platform-header";
 
 export default function PlatformHome() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col p-6">
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col p-6">
       <Suspense fallback={null}>
-        <Dashboard />
+        <SchoolList />
       </Suspense>
     </main>
   );
 }
 
-async function Dashboard() {
+async function SchoolList() {
   const identity = await requirePlatformAdmin();
   const messages = getMessages(identity.preferredLocale);
-  const schools = await platformDb().school.count({ where: { status: { not: "ARCHIVED" } } });
+  const t = messages.platform;
+  const schools = await listSchools();
 
   return (
     <>
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-lg font-semibold">{messages.platform.title}</p>
-          <p className="text-sm text-zinc-600">
-            {format(messages.home.signedInAs, { name: identity.name })}
-          </p>
+      <PlatformHeader identity={identity} messages={messages} />
+      <div className="mb-4 flex items-center justify-between">
+        <h1 className="text-xl font-semibold">{t.schools}</h1>
+        <Link
+          href="/platform/schools/new"
+          className="rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-700"
+        >
+          {t.newSchool}
+        </Link>
+      </div>
+      {schools.length === 0 ? (
+        <p className="text-sm text-zinc-600">{t.noSchools}</p>
+      ) : (
+        <div className="overflow-x-auto rounded-xl bg-white ring-1 ring-zinc-200">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-zinc-200 text-zinc-600">
+              <tr>
+                <th className="px-4 py-2 font-medium">{t.colName}</th>
+                <th className="px-4 py-2 font-medium">{t.colCode}</th>
+                <th className="px-4 py-2 font-medium">{t.colStatus}</th>
+                <th className="px-4 py-2 text-right font-medium">{t.colBranches}</th>
+                <th className="px-4 py-2 text-right font-medium">{t.colStaff}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {schools.map((s) => (
+                <tr key={s.id} className="hover:bg-zinc-50">
+                  <td className="px-4 py-2">
+                    <Link href={`/platform/schools/${s.id}`} className="font-medium underline-offset-2 hover:underline">
+                      {s.name}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs">{s.schoolCode}</td>
+                  <td className="px-4 py-2">
+                    <StatusBadge status={s.status} messages={t.status} />
+                  </td>
+                  <td className="px-4 py-2 text-right tabular-nums">{s._count.branches}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{s._count.memberships}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <div className="flex items-center gap-3">
-          <LanguageSwitcher current={identity.preferredLocale} messages={messages.language} />
-          <SignOutButton label={messages.home.signOut} redirectTo="/platform/sign-in" />
-        </div>
-      </header>
-      <p>{format(messages.platform.schoolsCount, { count: String(schools) })}</p>
-      <p className="mt-2 text-sm text-zinc-600">{messages.platform.comingNext}</p>
+      )}
     </>
   );
 }
