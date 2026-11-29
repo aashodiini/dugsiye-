@@ -126,6 +126,20 @@ export const en = {
       },
     },
   },
+  school: {
+    nav: {
+      overview: "Overview",
+      academicYears: "Academic years",
+      structure: "Classes and subjects",
+      staff: "Staff",
+      calendar: "Calendar",
+    },
+    allSchools: "All my schools",
+    yourRole: "Your role: {role}",
+    yourBranches: "Your Branches: {branches}",
+    allBranches: "All Branches",
+    branches: "Branches",
+  },
   roles: {
     SCHOOL_ADMIN: "School administrator",
     REGISTRAR: "Registrar",

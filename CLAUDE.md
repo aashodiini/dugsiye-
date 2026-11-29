@@ -25,6 +25,8 @@ Somali/English school management for many Schools, each with Branches. Next.js 1
 - `npm run typecheck`
 - `npm run db:migrate`: `prisma migrate dev` against `dugsiye_dev`.
 - `npx next typegen`: regenerates the route types (`LayoutProps` and others) when tsc complains.
+- `npm run db:seed`: the demo School and invitations. Sign-in codes print in the dev server's terminal.
+- Background servers: start them with `exec node node_modules/next/dist/bin/next dev|start`, not `npx next`. Stopping an `npx` task leaves Next.js running and orphaned. Check ports 3000 and 3001 are free afterwards. In production mode (`next start`), the console code sender refuses to run, so use the dev server to test sign-in.
 
 ## Working with the user
 

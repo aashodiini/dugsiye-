@@ -129,6 +129,20 @@ export const so = {
       },
     },
   },
+  school: {
+    nav: {
+      overview: "Guudmar",
+      academicYears: "Sannadaha waxbarashada",
+      structure: "Fasallada iyo maaddooyinka",
+      staff: "Shaqaalaha",
+      calendar: "Jadwalka",
+    },
+    allSchools: "Dugsiyadayda oo dhan",
+    yourRole: "Doorkaaga: {role}",
+    yourBranches: "Laamahaaga: {branches}",
+    allBranches: "Laamaha oo dhan",
+    branches: "Laamaha",
+  },
   roles: {
     SCHOOL_ADMIN: "Maamulaha dugsiga",
     REGISTRAR: "Diiwaangeliyaha",

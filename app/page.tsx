@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { LanguageSwitcher } from "@/app/language-switcher";
 import { SignOutButton } from "@/app/sign-out-button";
@@ -42,9 +43,14 @@ async function Dashboard() {
       ) : (
         <ul className="divide-y divide-zinc-200 rounded-xl bg-white ring-1 ring-zinc-200">
           {memberships.map((m) => (
-            <li key={m.id} className="flex items-center justify-between px-4 py-3">
-              <span>{m.school.name}</span>
-              <span className="text-sm text-zinc-600">{messages.roles[m.role]}</span>
+            <li key={m.id}>
+              <Link
+                href={`/school/${m.school.id}`}
+                className="flex items-center justify-between px-4 py-3 hover:bg-zinc-50"
+              >
+                <span className="font-medium">{m.school.name}</span>
+                <span className="text-sm text-zinc-600">{messages.roles[m.role]}</span>
+              </Link>
             </li>
           ))}
         </ul>
