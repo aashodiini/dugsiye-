@@ -291,3 +291,22 @@ model MembershipBranch {
   @@id([membershipId, branchId])
   @@map("membership_branch")
 }
+
+// Append-only record of sensitive platform actions (CONTEXT.md: Platform audit
+// log). dugsiye_platform may only INSERT and SELECT, and a trigger rejects any
+// UPDATE or DELETE. Actor and target are plain ids so entries outlive what
+// they describe.
+model PlatformAuditLog {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  actorUserId String?  @map("actor_user_id")
+  action      String
+  targetType  String   @map("target_type")
+  targetId    String   @map("target_id")
+  reason      String?
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([targetType, targetId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("platform_audit_log")
+}

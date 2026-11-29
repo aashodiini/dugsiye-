@@ -8,7 +8,10 @@ The shared vocabulary for the multi-school management system. Code, UI copy, and
 The whole system, serving many independent Schools from one application and one database ([ADR 0001](docs/0001-shared-database-with-row-level-security.md)).
 
 **Platform Super Administrator**
-The operator of the Platform. Creates, approves, suspends, and archives Schools. Platform privileges are never inferred from any school role.
+The operator of the Platform. Creates, suspends, reactivates, and archives Schools. Platform privileges are never inferred from any school role. Signs in with email, password, and an authenticator app, never with a one-time code.
+
+**Platform audit log**
+An append-only record of sensitive platform actions: a School created, suspended, reactivated, or archived; a Platform Super Administrator added; an invitation sent or revoked; and every Platform Super Administrator sign-in. Each entry records who did it, what they did, when, to what, and the reason where one is required (suspending and archiving require one). Nobody can edit or delete an entry. Changes to a School's details, such as its name or time zone, are not logged in release 1.
 
 **School**
 An independent tenant of the Platform: the organisation that operates one or more Branches. Every school-owned record carries a `schoolId`, and no School can read or change another School's data ([ADR 0002](docs/0002-school-is-the-organisation-with-branches.md)).

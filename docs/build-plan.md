@@ -40,9 +40,16 @@ Release 1 is built as one vertical slice at a time. Each step ends with passing 
   - Gap closed: code-based sign-in bypasses Better Auth's two-factor, so platform admins never get codes and code sessions are refused for them.
   - Not done yet: a QR code on the setup screen. Today it shows the setup key and an otpauth link.
 
+- **Step 3a (School registry services) is done**, with 52 tests passing:
+  - `platform_audit_log`: append-only. The platform role can only INSERT and SELECT it, and a trigger rejects UPDATE and DELETE. Sensitive actions only, per the user's choice on 2026-11-29 (CONTEXT.md: Platform audit log).
+  - `server/platform/schools.ts`: `createSchool` (School, first Branch, and the first admin's invitation in one transaction), `changeSchoolStatus` (suspend and archive need a reason; archive only from SUSPENDED), `listSchools`, `getSchoolDetail`.
+  - `server/tenant/school-access.ts`: `checkSchoolAccess`, re-read on every request.
+  - Invitations: `revokeInvitation`, `ALREADY_INVITED`, and at most 100 invitations per School per day. All are audited.
+  - Administrator sign-ins are audited once they're complete, never at the password step alone.
+
 ### Next action
 
-Step 3 (Platform admin): create a School (School, first Branch, and the first School Administrator's invitation in one transaction), list Schools, suspend, reactivate, and archive, with School status checked on every request; a per-School invitation limit; and a platform audit log for these actions. Decide the audit log contents with the user first.
+Step 3b: platform screens. A School list, a "new School" form, and a School page with Branches, administrators, pending invitations, status actions with a reason, and history.
 
 ## Steps
 

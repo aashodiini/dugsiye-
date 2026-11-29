@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { recordPlatformAudit } from "@/server/platform/audit";
 import { platformDb } from "@/server/platform/db";
 import type { Contact } from "@/server/platform/invitations";
 
@@ -24,6 +25,32 @@ const CODE_SIGN_IN_PATHS = new Set(["/sign-in/email-otp", "/phone-number/verify"
 
 export async function refusesCodeSession(userId: string, path: string | undefined): Promise<boolean> {
   return path !== undefined && CODE_SIGN_IN_PATHS.has(path) && (await isPlatformAdmin(userId));
+}
+
+// A platform administrator's sign-in is complete, and audited, when the
+// authenticator code is accepted, or at the password step for an administrator
+// who hasn't set up two-factor yet (they can only reach the setup page).
+// Better Auth also creates a short-lived session at the password step before
+// asking for the code, so that one is not logged.
+const COMPLETES_TWO_FACTOR = new Set(["/two-factor/verify-totp", "/two-factor/verify-backup-code"]);
+
+export async function auditPlatformAdminSignIn(userId: string, path: string | undefined): Promise<void> {
+  if (!path) return;
+  const user = await platformDb().user.findUnique({
+    where: { id: userId },
+    select: { twoFactorEnabled: true, platformAdmin: { select: { userId: true } } },
+  });
+  if (!user?.platformAdmin) return;
+  const complete =
+    COMPLETES_TWO_FACTOR.has(path) || (path === "/sign-in/email" && !user.twoFactorEnabled);
+  if (!complete) return;
+  await recordPlatformAudit(platformDb(), {
+    actorUserId: userId,
+    action: "platform_admin.signed_in",
+    targetType: "user",
+    targetId: userId,
+    metadata: { twoFactor: COMPLETES_TWO_FACTOR.has(path) },
+  });
 }
 
 export type PlatformAccess = "granted" | "needs-two-factor" | "denied";
@@ -61,6 +88,15 @@ export async function createPlatformAdmin(input: {
       },
     }),
     db.platformAdministrator.create({ data: { userId, grantedById: input.grantedById } }),
+    db.platformAuditLog.create({
+      data: {
+        actorUserId: input.grantedById ?? null,
+        action: "platform_admin.added",
+        targetType: "user",
+        targetId: userId,
+        metadata: { email: input.email },
+      },
+    }),
   ]);
   return { userId };
 }

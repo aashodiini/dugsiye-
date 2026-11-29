@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { forSchool } from "@/server/database/school";
+import { recordPlatformAudit, type PlatformDb } from "@/server/platform/audit";
 import { platformDb } from "@/server/platform/db";
 import { isE164, isPlaceholderEmail, normalizeEmail, normalizePhone } from "@/server/auth/identity";
 
@@ -35,7 +36,16 @@ export class InvitationError extends Error {
   }
 }
 
-export async function createInvitation(input: z.input<typeof createInput>) {
+// Each pending invitation can trigger paid SMS codes, so a School can create
+// at most this many invitations per day (ADR 0007).
+const INVITATIONS_PER_SCHOOL_PER_DAY = 100;
+
+// Pass `db` to create the invitation inside a caller's transaction (for
+// example when a School is created together with its first administrator).
+export async function createInvitation(
+  input: z.input<typeof createInput>,
+  db: PlatformDb = platformDb(),
+) {
   const data = createInput.parse(input);
   const contact = normalizeContact(data.contact);
   if (!contact) throw new InvitationError("INVALID_CONTACT");
@@ -44,7 +54,6 @@ export async function createInvitation(input: z.input<typeof createInput>) {
     throw new InvitationError("SCHOOL_ADMIN_IS_SCHOOL_WIDE");
   }
 
-  const db = platformDb();
   const school = await db.school.findUnique({ where: { id: data.schoolId } });
   if (!school || school.status === "ARCHIVED") throw new InvitationError("SCHOOL_NOT_FOUND");
 
@@ -53,7 +62,16 @@ export async function createInvitation(input: z.input<typeof createInput>) {
   });
   if (branchCount !== new Set(data.branchIds).size) throw new InvitationError("BRANCH_NOT_IN_SCHOOL");
 
-  return db.invitation.create({
+  const today = await db.invitation.count({
+    where: { schoolId: data.schoolId, createdAt: { gt: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+  });
+  if (today >= INVITATIONS_PER_SCHOOL_PER_DAY) throw new InvitationError("TOO_MANY_INVITATIONS");
+
+  if (await db.invitation.count({ where: { schoolId: data.schoolId, ...pendingFor(contact) } })) {
+    throw new InvitationError("ALREADY_INVITED");
+  }
+
+  const invitation = await db.invitation.create({
     data: {
       schoolId: data.schoolId,
       ...contact,
@@ -63,6 +81,36 @@ export async function createInvitation(input: z.input<typeof createInput>) {
       invitedById: data.invitedById,
       expiresAt: new Date(Date.now() + INVITATION_DAYS * 24 * 60 * 60 * 1000),
     },
+  });
+  await recordPlatformAudit(db, {
+    actorUserId: data.invitedById,
+    action: "invitation.sent",
+    targetType: "invitation",
+    targetId: invitation.id,
+    metadata: { schoolId: data.schoolId, role: data.role },
+  });
+  return invitation;
+}
+
+export async function revokeInvitation(input: {
+  invitationId: string;
+  actorUserId: string;
+  reason?: string;
+}): Promise<void> {
+  const db = platformDb();
+  await db.$transaction(async (tx) => {
+    const { count } = await tx.invitation.updateMany({
+      where: { id: input.invitationId, status: "PENDING" },
+      data: { status: "REVOKED" },
+    });
+    if (count === 0) throw new InvitationError("NOT_PENDING");
+    await recordPlatformAudit(tx, {
+      actorUserId: input.actorUserId,
+      action: "invitation.revoked",
+      targetType: "invitation",
+      targetId: input.invitationId,
+      reason: input.reason,
+    });
   });
 }
 

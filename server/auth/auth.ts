@@ -3,7 +3,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP, phoneNumber, twoFactor } from "better-auth/plugins";
-import { refusesCodeSession } from "@/server/platform/admins";
+import { auditPlatformAdminSignIn, refusesCodeSession } from "@/server/platform/admins";
 import { platformDb } from "@/server/platform/db";
 import { acceptPendingInvitations, hasPendingInvitation } from "@/server/platform/invitations";
 import { sendSignInCode } from "./codes";
@@ -60,7 +60,8 @@ export const auth = betterAuth({
         before: async (session, ctx) => {
           if (await refusesCodeSession(session.userId, ctx?.path)) return false;
         },
-        after: async (session) => {
+        after: async (session, ctx) => {
+          await auditPlatformAdminSignIn(session.userId, ctx?.path);
           await acceptPendingInvitations(session.userId);
         },
       },

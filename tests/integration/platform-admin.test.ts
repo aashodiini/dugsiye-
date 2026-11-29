@@ -112,3 +112,22 @@ describe("one-time codes and platform administrators", () => {
     expect(await platformAccess(user.id)).toBe("denied");
   });
 });
+
+describe("platform audit log", () => {
+  it("records the administrator being added and each completed sign-in, but not the password step alone", async () => {
+    const log = await platformDb().platformAuditLog.findMany({
+      where: { targetId: adminId },
+      orderBy: { createdAt: "asc" },
+    });
+    // Two password-only sign-ins before two-factor was set up, then the code at
+    // the end of setup, then the code after the password-only step. The
+    // password step once two-factor is on is not a completed sign-in.
+    expect(log.map((e) => [e.action, (e.metadata as { twoFactor?: boolean } | null)?.twoFactor ?? null])).toEqual([
+      ["platform_admin.added", null],
+      ["platform_admin.signed_in", false],
+      ["platform_admin.signed_in", false],
+      ["platform_admin.signed_in", true],
+      ["platform_admin.signed_in", true],
+    ]);
+  });
+});
