@@ -229,10 +229,12 @@ model School {
   createdAt     DateTime     @default(now()) @map("created_at")
   updatedAt     DateTime     @updatedAt @map("updated_at")
 
-  createdBy   User               @relation(fields: [createdById], references: [id])
-  branches    Branch[]
-  memberships SchoolMembership[]
-  invitations Invitation[]
+  createdBy     User               @relation(fields: [createdById], references: [id])
+  branches      Branch[]
+  memberships   SchoolMembership[]
+  invitations   Invitation[]
+  academicYears AcademicYear[]
+  terms         Term[]
 
   @@map("school")
 }
@@ -309,4 +311,49 @@ model PlatformAuditLog {
   @@index([targetType, targetId, createdAt])
   @@index([actorUserId, createdAt])
   @@map("platform_audit_log")
+}
+
+// ---------------------------------------------------------------------------
+// Academic structure (school-owned, row-level security)
+// ---------------------------------------------------------------------------
+
+// CONTEXT.md: Academic year and term. A School's years never overlap; terms
+// never overlap within a year and always lie inside it. Enforced by exclusion
+// constraints and a trigger in the migration. There is no "current" flag: the
+// current year is the one containing today's date in the School's time zone.
+model AcademicYear {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  schoolId  String   @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  name      String
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  school School @relation(fields: [schoolId], references: [id])
+  terms  Term[]
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, name])
+  @@map("academic_year")
+}
+
+model Term {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  schoolId       String   @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  nameSo         String   @map("name_so")
+  nameEn         String   @map("name_en")
+  startDate      DateTime @map("start_date") @db.Date
+  endDate        DateTime @map("end_date") @db.Date
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  school       School       @relation(fields: [schoolId], references: [id])
+  academicYear AcademicYear @relation(fields: [schoolId, academicYearId], references: [schoolId, id], onDelete: Cascade)
+
+  @@unique([schoolId, id])
+  @@unique([academicYearId, nameSo])
+  @@unique([academicYearId, nameEn])
+  @@map("term")
 }

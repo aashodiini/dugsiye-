@@ -22,11 +22,17 @@ Somali/English school management for many Schools, each with Branches. Next.js 1
 ## Commands
 
 - `npm test`: Vitest. Applies migrations to `dugsiye_test` first.
+- `npm run test:e2e`: Playwright in Chromium against a production build on port 3100, using the TEST database. Codes go to `.e2e/codes.jsonl` (`CODE_SENDER=file`). Takes about a minute (it builds first).
 - `npm run typecheck`
 - `npm run db:migrate`: `prisma migrate dev` against `dugsiye_dev`.
 - `npx next typegen`: regenerates the route types (`LayoutProps` and others) when tsc complains.
 - `npm run db:seed`: the demo School and invitations. Sign-in codes print in the dev server's terminal.
 - Background servers: start them with `exec node node_modules/next/dist/bin/next dev|start`, not `npx next`. Stopping an `npx` task leaves Next.js running and orphaned. Check ports 3000 and 3001 are free afterwards. In production mode (`next start`), the console code sender refuses to run, so use the dev server to test sign-in.
+
+## Testing lessons
+
+- Don't check for an error message by searching page HTML for its text. Client components receive whole message objects as props, so every message is in every page's HTML. Assert the rendered element instead (`getByRole("alert")` in Playwright).
+- Forms posted without JavaScript run their action and save, but `useActionState` errors aren't rendered in the response. The dev server also never closes those responses. Test form behaviour with Playwright, not raw POSTs.
 
 ## Working with the user
 

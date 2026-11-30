@@ -29,9 +29,29 @@ function memorySender(channel: SentCode["channel"]): CodeSender {
   };
 }
 
+// End-to-end tests run a real server in another process and read codes from
+// this file (CODE_OUTBOX). Like the console sender it refuses production,
+// unless the test-only ALLOW_TEST_CODE_SENDER=1 is set on a local build.
+function fileSender(channel: SentCode["channel"]): CodeSender {
+  const outbox = process.env.CODE_OUTBOX;
+  if (!outbox) throw new Error("CODE_SENDER=file needs CODE_OUTBOX");
+  return {
+    async send(destination, code) {
+      const { appendFile } = await import("node:fs/promises");
+      await appendFile(outbox, `${JSON.stringify({ channel, destination, code })}\n`);
+    },
+  };
+}
+
 function select(channel: SentCode["channel"]): CodeSender {
   const kind = process.env.CODE_SENDER ?? "console";
   if (kind === "memory") return memorySender(channel);
+  if (kind === "file") {
+    if (process.env.NODE_ENV === "production" && process.env.ALLOW_TEST_CODE_SENDER !== "1") {
+      throw new Error("CODE_SENDER=file is for local end-to-end tests only");
+    }
+    return fileSender(channel);
+  }
   if (kind === "console") {
     if (process.env.NODE_ENV === "production") {
       throw new Error("CODE_SENDER=console would print sign-in codes in production");

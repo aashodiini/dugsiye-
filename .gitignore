@@ -47,3 +47,8 @@ next-env.d.ts
 
 # local setup script (contains generated passwords)
 /scripts/db/setup-local.ps1
+
+# end-to-end run data
+/.e2e/
+/test-results/
+/playwright-report/

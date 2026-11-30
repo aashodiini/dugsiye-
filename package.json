@@ -14,7 +14,8 @@
     "db:migrate": "prisma migrate dev",
     "postinstall": "prisma generate",
     "db:seed": "tsx --conditions=react-server scripts/dev-seed.ts",
-    "platform:admin": "tsx --conditions=react-server scripts/create-platform-admin.ts"
+    "platform:admin": "tsx --conditions=react-server scripts/create-platform-admin.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -30,6 +31,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^24.19.2",
     "@types/pg": "^8.23.1",
