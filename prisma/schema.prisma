@@ -256,6 +256,7 @@ model Branch {
 
   school             School             @relation(fields: [schoolId], references: [id])
   membershipBranches MembershipBranch[]
+  sections           Section[]
 
   @@unique([schoolId, id])
   @@unique([schoolId, code])
@@ -332,8 +333,9 @@ model AcademicYear {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  school School @relation(fields: [schoolId], references: [id])
-  terms  Term[]
+  school   School    @relation(fields: [schoolId], references: [id])
+  terms    Term[]
+  sections Section[]
 
   @@unique([schoolId, id])
   @@unique([schoolId, name])
@@ -373,6 +375,7 @@ model ClassLevel {
 
   school   School              @relation(fields: [schoolId], references: [id])
   subjects ClassLevelSubject[]
+  sections Section[]
 
   @@unique([schoolId, id])
   @@unique([schoolId, levelOrder])
@@ -413,4 +416,26 @@ model ClassLevelSubject {
 
   @@id([classLevelId, subjectId])
   @@map("class_level_subject")
+}
+
+// CONTEXT.md: Section. One lettered group (A, B, C…) of a class level at one
+// Branch for one academic year, shown as "Fasalka 2-A". Letters are unique for
+// that Branch, year, and level; the service picks the first free one.
+model Section {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  schoolId       String   @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  classLevelId   String   @map("class_level_id") @db.Uuid
+  letter         String
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  branch       Branch       @relation(fields: [schoolId, branchId], references: [schoolId, id])
+  academicYear AcademicYear @relation(fields: [schoolId, academicYearId], references: [schoolId, id])
+  classLevel   ClassLevel   @relation(fields: [schoolId, classLevelId], references: [schoolId, id])
+
+  @@unique([schoolId, id])
+  @@unique([branchId, academicYearId, classLevelId, letter])
+  @@index([schoolId, academicYearId])
+  @@map("section")
 }

@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { signInAndOpenSchool } from "./helpers";
 
+// Each test file signs in from its own simulated device, as separate phones
+// would: the sign-in code endpoint allows 3 requests per minute per address.
+test.use({ extraHTTPHeaders: { "x-forwarded-for": "10.0.0.3" } });
+
 // In a real browser: a School Administrator names class levels in order,
 // reorders them, defines subjects, and picks which subjects each level takes
 // (CONTEXT.md: Class level, Subject).
@@ -59,6 +63,8 @@ test("a School Administrator sets up class levels and subjects", async ({ page }
   await expect(page.getByRole("form", { name: "Fasalka 2" }).getByLabel("Kimisteri")).toBeChecked();
 
   // A subject still taught can't be deleted.
-  await page.getByRole("listitem").filter({ hasText: "Xisaab" }).getByRole("button", { name: "Tirtir" }).click();
-  await expect(page.getByRole("alert").first()).toHaveText("Tan weli waa la isticmaalayaa, sidaa darteed lama tirtiri karo.");
+  // (Scoped to the row: Next.js's route announcer is also an alert.)
+  const mathRow = page.getByRole("listitem").filter({ hasText: "Xisaab" });
+  await mathRow.getByRole("button", { name: "Tirtir" }).click();
+  await expect(mathRow.getByRole("alert")).toHaveText("Tan weli waa la isticmaalayaa, sidaa darteed lama tirtiri karo.");
 });

@@ -38,6 +38,49 @@ await createInvitation({
   invitedById: creator.id,
 });
 
-console.log(JSON.stringify({ schoolId: school.id, adminPhone }));
+// A second School with structure already in place, for the sections test.
+// The same administrator is invited, plus a teacher limited to Hodan.
+const sectionsSchool = await db.school.create({
+  data: {
+    name: `E2E Sections ${run}`,
+    slug: `e2e-sections-${run}`,
+    schoolCode: `E2S-${run}`,
+    createdById: creator.id,
+    branches: {
+      create: [
+        { code: "HODAN", nameSo: "Laanta Hodan", nameEn: "Hodan Branch" },
+        { code: "WADAJIR", nameSo: "Laanta Wadajir", nameEn: "Wadajir Branch" },
+      ],
+    },
+    academicYears: {
+      create: { name: "2026–2027", startDate: new Date("2026-09-01"), endDate: new Date("2027-06-30") },
+    },
+    classLevels: {
+      create: [
+        { nameSo: "Fasalka 1", nameEn: "Grade 1", levelOrder: 1 },
+        { nameSo: "Fasalka 2", nameEn: "Grade 2", levelOrder: 2 },
+      ],
+    },
+  },
+  include: { branches: true },
+});
+await createInvitation({
+  schoolId: sectionsSchool.id,
+  contact: { phoneNumber: adminPhone },
+  inviteeName: "Maamule E2E",
+  role: "SCHOOL_ADMIN",
+  invitedById: creator.id,
+});
+const teacherPhone = `+25263${randomInt(1_000_000, 9_999_999)}`;
+await createInvitation({
+  schoolId: sectionsSchool.id,
+  contact: { phoneNumber: teacherPhone },
+  inviteeName: "Macallin E2E",
+  role: "TEACHER",
+  branchIds: [sectionsSchool.branches.find((b) => b.code === "HODAN")!.id],
+  invitedById: creator.id,
+});
+
+console.log(JSON.stringify({ schoolId: school.id, adminPhone, teacherPhone }));
 await disconnectSchoolDb();
 await disconnectPlatformDb();

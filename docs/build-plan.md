@@ -58,7 +58,7 @@ Step 4, academic structure. Decided with the user on 2026-11-29 (CONTEXT.md): ea
 1. ~~The School-side shell~~ **done**: `modules/authorization/permissions.ts` (the role → permission map), `server/tenant/school-context.ts` (`authorizeSchool`, `requireSchool`, `inBranchScope`), the `/school/[schoolId]` layout and overview, and home-page links. 60 tests; HTTP smoke test as the seeded teacher.
 2. ~~Academic years and terms~~ **done**: tables with exclusion constraints and a term-inside-year trigger (migration `20261130000000_academic_years`); `modules/academics/years.ts`; `server/database/errors.ts` (SQLSTATE from Prisma errors); the `/school/[schoolId]/academic-years` page. 71 Vitest tests, plus the first Playwright test (`npm run test:e2e`) covering sign-in through to the date-rule messages in a real browser.
 3. ~~Class levels, subjects, and class level subjects~~ **done**: migration `20261130000100_class_levels_subjects`; `modules/academics/structure.ts` (levels in order, swapped with a neighbour to reorder; subject codes; replace-the-set per level); `modules/academics/common.ts` (shared errors and permission check); the `/school/[schoolId]/structure` page. 79 Vitest tests and 2 Playwright tests.
-4. Sections per Branch and year.
+4. ~~Sections per Branch and year~~ **done**: migration `20261130000200_sections`; `modules/academics/sections.ts` (first free letter, retried on a simultaneous clash; Branch-scoped listing); the `/school/[schoolId]/sections` page with a year picker. 86 Vitest tests and 4 Playwright tests.
 5. Staff profiles, inviting staff from the School side, and teacher assignments (the `TEACHER`-only composite foreign key, ADR 0004).
 6. The School calendar.
 
@@ -83,3 +83,4 @@ Step 4, academic structure. Decided with the user on 2026-11-29 (CONTEXT.md): ea
 - Step 3: "SCHOOL_ADMIN memberships have no Branch list" is enforced only in the service for now. Add a test.
 - Areas not yet covered in the interview: audit log contents, the report list, School export and archival, parent portal needs. Interview the user before building them.
 - Not yet chosen: the SMS provider, and production Postgres and hosting.
+- **When choosing hosting:** set Better Auth's `advanced.ipAddress.ipAddressHeaders` (and `trustedProxies`) to the header your proxy sets. By default it trusts `X-Forwarded-For`, which a client can forge when no proxy overwrites it, and that would let it dodge the per-address sign-in limits. The per-destination limit (5 codes an hour) doesn't depend on addresses and still caps SMS cost.

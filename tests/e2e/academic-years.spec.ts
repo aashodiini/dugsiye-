@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { signInAndOpenSchool } from "./helpers";
 
+// Each test file signs in from its own simulated device, as separate phones
+// would: the sign-in code endpoint allows 3 requests per minute per address.
+test.use({ extraHTTPHeaders: { "x-forwarded-for": "10.0.0.1" } });
+
 // In a real browser with JavaScript: an invited School Administrator signs in
 // with a phone code, then sets up academic years and terms. The database's
 // date rules come back as messages on the page (CONTEXT.md: Academic year and term).

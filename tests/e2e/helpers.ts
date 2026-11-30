@@ -4,7 +4,11 @@ import { expect, type Page } from "@playwright/test";
 // Shared by the browser tests: the seeded School (tests/e2e/global-setup.ts)
 // and signing in through the real sign-in page with a code from the outbox.
 
-export const seed = JSON.parse(readFileSync(".e2e/seed.json", "utf8")) as { schoolId: string; adminPhone: string };
+export const seed = JSON.parse(readFileSync(".e2e/seed.json", "utf8")) as {
+  schoolId: string;
+  adminPhone: string;
+  teacherPhone: string;
+};
 
 async function latestCode(phone: string, after: number): Promise<string> {
   for (let i = 0; i < 50; i++) {
@@ -23,14 +27,14 @@ function codesSentTo(phone: string): number {
     .filter((l) => l && JSON.parse(l).destination === phone).length;
 }
 
-// Signs in on the Somali sign-in page and opens the seeded School.
-export async function signInAndOpenSchool(page: Page, phone = seed.adminPhone) {
+// Signs in on the Somali sign-in page and opens a seeded School by name.
+export async function signInAndOpenSchool(page: Page, phone = seed.adminPhone, school: RegExp = /E2E Dugsi/) {
   const before = codesSentTo(phone);
   await page.goto("/sign-in");
   await page.getByLabel("Lambarka taleefanka").fill(phone.replace("+252", "0"));
   await page.getByRole("button", { name: "Dir koodhka" }).click();
   await page.getByLabel("Koodhka").fill(await latestCode(phone, before));
   await page.getByRole("button", { name: "Gal" }).click();
-  await page.getByRole("link", { name: /E2E Dugsi/ }).click();
+  await page.getByRole("link", { name: school }).click();
   await expect(page.getByRole("link", { name: "Guudmar" })).toBeVisible();
 }
