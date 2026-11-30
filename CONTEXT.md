@@ -141,7 +141,7 @@ An ordered step in a School's structure, such as Grade 1 to Grade 8, or Form 1 t
 One group of students in a class level at one Branch, for one academic year. Sections are named by letter (A, B, C…), the same in both languages, so a section reads "Form 2-A". A letter is unique per class level, Branch, and academic year.
 
 **Subject**
-Something taught, such as Xisaab / Mathematics, with a bilingual name, defined once for the whole School. Each class level has its own list of subjects (**class level subjects**). For example, Form 3 includes Chemistry and Grade 1 does not.
+Something taught, such as Xisaab / Mathematics, with a bilingual name and a short **subject code** (MATH, CHEM) that Excel templates use to refer to it, defined once for the whole School. Each class level has its own list of subjects (**class level subjects**). For example, Form 3 includes Chemistry and Grade 1 does not.
 
 **Academic year and term**
 Each School sets the start and end dates of its academic years and of the terms within them. A School's years never overlap, and every term lies inside its year. Terms within a year never overlap.

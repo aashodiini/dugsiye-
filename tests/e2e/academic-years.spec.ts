@@ -1,35 +1,12 @@
-import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { signInAndOpenSchool } from "./helpers";
 
 // In a real browser with JavaScript: an invited School Administrator signs in
 // with a phone code, then sets up academic years and terms. The database's
 // date rules come back as messages on the page (CONTEXT.md: Academic year and term).
 
-const seed = JSON.parse(readFileSync(".e2e/seed.json", "utf8")) as { schoolId: string; adminPhone: string };
-
-async function latestCode(phone: string): Promise<string> {
-  for (let i = 0; i < 50; i++) {
-    const lines = readFileSync(".e2e/codes.jsonl", "utf8").trim().split("\n").filter(Boolean);
-    const found = lines.map((l) => JSON.parse(l)).filter((c) => c.destination === phone).at(-1);
-    if (found) return found.code;
-    await new Promise((r) => setTimeout(r, 200));
-  }
-  throw new Error(`no code sent to ${phone}`);
-}
-
-async function signIn(page: Page, phone: string) {
-  await page.goto("/sign-in");
-  await page.getByLabel("Lambarka taleefanka").fill(phone.replace("+252", "0"));
-  await page.getByRole("button", { name: "Dir koodhka" }).click();
-  await page.getByLabel("Koodhka").fill(await latestCode(phone));
-  await page.getByRole("button", { name: "Gal" }).click();
-  await expect(page.getByRole("link", { name: /E2E Dugsi/ })).toBeVisible();
-}
-
 test("a School Administrator sets up academic years and terms", async ({ page }) => {
-  await signIn(page, seed.adminPhone);
-
-  await page.getByRole("link", { name: /E2E Dugsi/ }).click();
+  await signInAndOpenSchool(page);
   await page.getByRole("link", { name: "Sannadaha waxbarashada" }).click();
   await expect(page.getByText("Weli sannad waxbarasho ma jiro.")).toBeVisible();
 
@@ -68,4 +45,8 @@ test("a School Administrator sets up academic years and terms", async ({ page })
   await page.getByRole("button", { name: "English" }).click();
   await expect(page.getByRole("heading", { name: "Academic years" })).toBeVisible();
   await expect(page.getByText("Term 1")).toBeVisible();
+
+  // The choice is saved on the identity; switch back so later tests start in Somali.
+  await page.getByRole("button", { name: "Soomaali" }).click();
+  await expect(page.getByRole("heading", { name: "Sannadaha waxbarashada" })).toBeVisible();
 });

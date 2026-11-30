@@ -1,20 +1,13 @@
 import "server-only";
 import { z } from "zod";
 import { forSchool } from "@/server/database/school";
-import type { SchoolContext } from "@/server/tenant/school-context";
-import { dbErrorCode } from "@/server/database/errors";
+import { AcademicError, requireManage, translateDbError, type AcademicCtx as Ctx } from "./common";
+
+export { AcademicError };
 
 // Academic years and terms (CONTEXT.md). The date rules live in the database
 // (no overlaps, terms inside their year); this service validates input, checks
 // the permission, and turns rule violations into error codes for the UI.
-
-export class AcademicError extends Error {
-  constructor(public readonly code: string) {
-    super(code);
-  }
-}
-
-type Ctx = Pick<SchoolContext, "school" | "can">;
 
 const date = z.iso.date();
 const yearInput = z.object({
@@ -31,24 +24,6 @@ const termInput = z.object({
 });
 
 const toDate = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
-
-function requireManage(ctx: Ctx) {
-  if (!ctx.can("academic.manage")) throw new AcademicError("FORBIDDEN");
-}
-
-function translate(error: unknown): never {
-  switch (dbErrorCode(error)) {
-    case "23P01":
-      throw new AcademicError("DATES_OVERLAP");
-    case "23514":
-      throw new AcademicError(String(error).includes("TERM_OUTSIDE_YEAR") ? "TERM_OUTSIDE_YEAR" : "INVALID_DATES");
-    case "23505":
-      throw new AcademicError("NAME_TAKEN");
-    case "23503":
-      throw new AcademicError("IN_USE");
-  }
-  throw error;
-}
 
 export async function listAcademicYears(ctx: Ctx) {
   return forSchool(ctx.school.id, (db) =>
@@ -84,7 +59,7 @@ export async function createAcademicYear(ctx: Ctx, input: z.input<typeof yearInp
       db.academicYear.create({ data: { name, startDate: toDate(startDate), endDate: toDate(endDate) } }),
     );
   } catch (error) {
-    translate(error);
+    translateDbError(error);
   }
 }
 
@@ -103,8 +78,7 @@ export async function updateAcademicYear(ctx: Ctx, id: string, input: z.input<ty
     );
     if (count === 0) throw new AcademicError("NOT_FOUND");
   } catch (error) {
-    if (error instanceof AcademicError) throw error;
-    translate(error);
+    translateDbError(error);
   }
 }
 
@@ -117,8 +91,7 @@ export async function deleteAcademicYear(ctx: Ctx, id: string) {
     const { count } = await forSchool(ctx.school.id, (db) => db.academicYear.deleteMany({ where: { id } }));
     if (count === 0) throw new AcademicError("NOT_FOUND");
   } catch (error) {
-    if (error instanceof AcademicError) throw error;
-    translate(error);
+    translateDbError(error);
   }
 }
 
@@ -139,8 +112,7 @@ export async function createTerm(ctx: Ctx, input: z.input<typeof termInput>) {
       });
     });
   } catch (error) {
-    if (error instanceof AcademicError) throw error;
-    translate(error);
+    translateDbError(error);
   }
 }
 
@@ -151,7 +123,6 @@ export async function deleteTerm(ctx: Ctx, id: string) {
     const { count } = await forSchool(ctx.school.id, (db) => db.term.deleteMany({ where: { id } }));
     if (count === 0) throw new AcademicError("NOT_FOUND");
   } catch (error) {
-    if (error instanceof AcademicError) throw error;
-    translate(error);
+    translateDbError(error);
   }
 }

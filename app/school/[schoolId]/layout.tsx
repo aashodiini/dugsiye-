@@ -11,7 +11,7 @@ import { requireSchool } from "@/server/tenant/school-context";
 // and action still calls requireSchool() itself: a layout doesn't re-run on
 // every navigation, and it never protects server actions.
 
-type NavItem = { key: "overview" | "academicYears"; href: string; permission?: Permission };
+type NavItem = { key: "overview" | "academicYears" | "structure"; href: string; permission?: Permission };
 
 export default function SchoolLayout({ children, params }: LayoutProps<"/school/[schoolId]">) {
   return (
@@ -31,6 +31,7 @@ async function SchoolHeader({ params }: { params: Promise<{ schoolId: string }> 
   const nav: NavItem[] = [
     { key: "overview", href: `/school/${schoolId}` },
     { key: "academicYears", href: `/school/${schoolId}/academic-years`, permission: "academic.read" },
+    { key: "structure", href: `/school/${schoolId}/structure`, permission: "academic.read" },
   ];
 
   return (
