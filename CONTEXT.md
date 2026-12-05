@@ -56,7 +56,7 @@ A School Administrator can suspend a member of staff, which blocks them from tha
 Which Branches a membership may act in: either School-wide or a list of Branches. `SCHOOL_ADMIN` is always School-wide. A teacher's scope is further narrowed by their section assignments.
 
 **Teacher assignment**
-Assigns a `TEACHER` membership to a section (and subject) for an academic year. Only `TEACHER` memberships can be assigned. A School Administrator who also teaches cannot be assigned to sections, so their classes' attendance and marks are entered by someone with the `TEACHER` role. There is no Branch head role in release 1.
+Assigns a `TEACHER` membership to teach one subject to one section, which fixes the academic year. Only `TEACHER` memberships can be assigned, only for a subject the section's class level takes, only an active teacher who works at the section's Branch, and one teacher per subject per section. A subject can't be removed from a class level while someone teaches it, and a teacher's role can't change while they have classes. A School Administrator who also teaches cannot be assigned to sections, so their classes' attendance and marks are entered by someone with the `TEACHER` role. There is no Branch head role in release 1.
 
 ## Students
 

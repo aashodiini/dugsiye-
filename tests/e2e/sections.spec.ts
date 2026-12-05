@@ -12,7 +12,7 @@ test.use({ extraHTTPHeaders: { "x-forwarded-for": "10.0.0.2" } });
 const SCHOOL = /E2E Sections/;
 
 test("a School Administrator adds and removes sections at each Branch", async ({ page }) => {
-  await signInAndOpenSchool(page, seed.adminPhone, SCHOOL);
+  await signInAndOpenSchool(page, seed.sectionsAdminPhone, SCHOOL);
   await page.getByRole("link", { name: "Qaybaha fasallada" }).click();
 
   const hodan = page.getByRole("region", { name: "Laanta Hodan" });

@@ -59,14 +59,39 @@ const sectionsSchool = await db.school.create({
       create: [
         { nameSo: "Fasalka 1", nameEn: "Grade 1", levelOrder: 1 },
         { nameSo: "Fasalka 2", nameEn: "Grade 2", levelOrder: 2 },
+        { nameSo: "Fasalka 3", nameEn: "Grade 3", levelOrder: 3 },
+      ],
+    },
+    subjects: {
+      create: [
+        { code: "MATH", nameSo: "Xisaab", nameEn: "Mathematics" },
+        { code: "SOM", nameSo: "Af-Soomaali", nameEn: "Somali" },
       ],
     },
   },
-  include: { branches: true },
+  include: { branches: true, academicYears: true, classLevels: true, subjects: true },
 });
+// Fasalka 3 takes both subjects and already has section 3-A at Hodan, for the
+// teaching test (the sections test only touches Fasalka 1 and 2).
+const grade3 = sectionsSchool.classLevels.find((l) => l.levelOrder === 3)!;
+const hodanBranch = sectionsSchool.branches.find((b) => b.code === "HODAN")!;
+await db.classLevelSubject.createMany({
+  data: sectionsSchool.subjects.map((s) => ({ schoolId: sectionsSchool.id, classLevelId: grade3.id, subjectId: s.id })),
+});
+await db.section.create({
+  data: {
+    schoolId: sectionsSchool.id,
+    branchId: hodanBranch.id,
+    academicYearId: sectionsSchool.academicYears[0].id,
+    classLevelId: grade3.id,
+    letter: "A",
+  },
+});
+// Its own administrator, so no one phone runs into the 5-codes-an-hour limit.
+const sectionsAdminPhone = `+25263${randomInt(1_000_000, 9_999_999)}`;
 await createInvitation({
   schoolId: sectionsSchool.id,
-  contact: { phoneNumber: adminPhone },
+  contact: { phoneNumber: sectionsAdminPhone },
   inviteeName: "Maamule E2E",
   role: "SCHOOL_ADMIN",
   invitedById: creator.id,
@@ -81,6 +106,6 @@ await createInvitation({
   invitedById: creator.id,
 });
 
-console.log(JSON.stringify({ schoolId: school.id, adminPhone, teacherPhone }));
+console.log(JSON.stringify({ schoolId: school.id, adminPhone, sectionsAdminPhone, teacherPhone }));
 await disconnectSchoolDb();
 await disconnectPlatformDb();
