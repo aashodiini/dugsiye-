@@ -11,7 +11,7 @@ The whole system, serving many independent Schools from one application and one 
 The operator of the Platform. Creates, suspends, reactivates, and archives Schools. Platform privileges are never inferred from any school role. Signs in with email, password, and an authenticator app, never with a one-time code.
 
 **Platform audit log**
-An append-only record of sensitive platform actions: a School created, suspended, reactivated, or archived; a Platform Super Administrator added; an invitation sent or revoked; and every Platform Super Administrator sign-in. Each entry records who did it, what they did, when, to what, and the reason where one is required (suspending and archiving require one). Nobody can edit or delete an entry. Changes to a School's details, such as its name or time zone, are not logged in release 1.
+An append-only record of sensitive platform actions: a School created, suspended, reactivated, or archived; a Platform Super Administrator added; an invitation sent or revoked; a membership suspended or reactivated; and every Platform Super Administrator sign-in. Each entry records who did it, what they did, when, to what, and the reason where one is required (suspending and archiving require one). Nobody can edit or delete an entry. Changes to a School's details, such as its name or time zone, are not logged in release 1.
 
 **School**
 An independent tenant of the Platform: the organisation that operates one or more Branches. Every school-owned record carries a `schoolId`, and no School can read or change another School's data ([ADR 0002](docs/0002-school-is-the-organisation-with-branches.md)).
@@ -45,6 +45,12 @@ One person's access to one School. It has exactly one **role** and a **branch sc
 
 **Role**
 `SCHOOL_ADMIN`, `REGISTRAR`, `ACCOUNTANT`, or `TEACHER`. Each membership has exactly one. The permissions each role grants are fixed in code.
+
+**Staff profile**
+School-owned details about a member of staff, kept apart from their identity: currently the **employee number**, which is unique within the School. Names and phone numbers stay on the identity.
+
+**Suspending a membership**
+A School Administrator can suspend a member of staff, which blocks them from that School on their next request, and reactivate them later. Nobody can suspend themselves, and the last active School Administrator can't be suspended, so a School can never lock itself out. Both actions are recorded in the platform audit log.
 
 **Branch scope**
 Which Branches a membership may act in: either School-wide or a list of Branches. `SCHOOL_ADMIN` is always School-wide. A teacher's scope is further narrowed by their section assignments.

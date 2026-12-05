@@ -15,9 +15,11 @@ export type PlatformAuditAction =
   | "platform_admin.added"
   | "platform_admin.signed_in"
   | "invitation.sent"
-  | "invitation.revoked";
+  | "invitation.revoked"
+  | "membership.suspended"
+  | "membership.reactivated";
 
-export type PlatformAuditTarget = "school" | "user" | "invitation";
+export type PlatformAuditTarget = "school" | "user" | "invitation" | "membership";
 
 export async function recordPlatformAudit(
   db: PlatformDb,

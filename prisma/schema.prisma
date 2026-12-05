@@ -275,9 +275,10 @@ model SchoolMembership {
   createdAt   DateTime         @default(now()) @map("created_at")
   updatedAt   DateTime         @updatedAt @map("updated_at")
 
-  school   School             @relation(fields: [schoolId], references: [id])
-  user     User               @relation(fields: [userId], references: [id])
-  branches MembershipBranch[]
+  school       School             @relation(fields: [schoolId], references: [id])
+  user         User               @relation(fields: [userId], references: [id])
+  branches     MembershipBranch[]
+  staffProfile StaffProfile?
 
   @@unique([userId, schoolId])
   @@unique([schoolId, id])
@@ -438,4 +439,20 @@ model Section {
   @@unique([branchId, academicYearId, classLevelId, letter])
   @@index([schoolId, academicYearId])
   @@map("section")
+}
+
+// CONTEXT.md: staff profile. School-owned details about a member of staff.
+// Names and phone numbers stay on the identity; the employee number is
+// unique within the School (spec §4.2).
+model StaffProfile {
+  membershipId   String   @id @map("membership_id") @db.Uuid
+  schoolId       String   @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  employeeNumber String?  @map("employee_number")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  membership SchoolMembership @relation(fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Cascade)
+
+  @@unique([schoolId, membershipId])
+  @@unique([schoolId, employeeNumber])
+  @@map("staff_profile")
 }

@@ -92,15 +92,18 @@ export async function createInvitation(
   return invitation;
 }
 
+// Pass schoolId when revoking from a School's own pages, so one School can
+// never revoke another School's invitation.
 export async function revokeInvitation(input: {
   invitationId: string;
   actorUserId: string;
   reason?: string;
+  schoolId?: string;
 }): Promise<void> {
   const db = platformDb();
   await db.$transaction(async (tx) => {
     const { count } = await tx.invitation.updateMany({
-      where: { id: input.invitationId, status: "PENDING" },
+      where: { id: input.invitationId, status: "PENDING", ...(input.schoolId ? { schoolId: input.schoolId } : {}) },
       data: { status: "REVOKED" },
     });
     if (count === 0) throw new InvitationError("NOT_PENDING");
