@@ -11,9 +11,14 @@
 // school-owned tables are composite (school_id, id) foreign keys, so a row can
 // never point at another School's row.
 
+// relationJoins: load included relations in one SQL query (joins) instead of
+// several parallel queries. Inside forSchool() every query shares one
+// connection, and Prisma's parallel relation queries on it stall under load
+// (CLAUDE.md). Preview feature; remove this note if it becomes the default.
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider        = "prisma-client"
+  output          = "../generated/prisma"
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {
