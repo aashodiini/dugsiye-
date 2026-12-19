@@ -8,6 +8,7 @@ export const seed = JSON.parse(readFileSync(".e2e/seed.json", "utf8")) as {
   schoolId: string;
   adminPhone: string;
   sectionsAdminPhone: string;
+  calendarAdminPhone: string;
   teacherPhone: string;
 };
 

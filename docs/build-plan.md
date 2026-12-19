@@ -60,7 +60,9 @@ Step 4, academic structure. Decided with the user on 2026-11-29 (CONTEXT.md): ea
 3. ~~Class levels, subjects, and class level subjects~~ **done**: migration `20261130000100_class_levels_subjects`; `modules/academics/structure.ts` (levels in order, swapped with a neighbour to reorder; subject codes; replace-the-set per level); `modules/academics/common.ts` (shared errors and permission check); the `/school/[schoolId]/structure` page. 79 Vitest tests and 2 Playwright tests.
 4. ~~Sections per Branch and year~~ **done**: migration `20261130000200_sections`; `modules/academics/sections.ts` (first free letter, retried on a simultaneous clash; Branch-scoped listing); the `/school/[schoolId]/sections` page with a year picker. 86 Vitest tests and 4 Playwright tests.
 5. Staff: **5a done**. Migration `20261205000000_staff_profile`; `modules/staff/staff.ts` (list, invite, revoke, suspend and reactivate with no self-suspension and no suspending the last admin, the admin rows locked against races, employee numbers); `server/platform/staff-directory.ts`; the `/school/[schoolId]/staff` page. 97 Vitest tests and 5 Playwright tests. **5b done:** migration `20261205000100_teacher_assignments` (composite foreign keys to the membership's role, the section's class level, and the level's subject list); `modules/academics/assignments.ts`; the `/school/[schoolId]/teaching` page (administrators assign; teachers see My classes). 106 Vitest tests and 6 Playwright tests.
-6. The School calendar.
+6. ~~The School calendar~~ **done**: migration `20261219000000_school_calendar` (`school_week`, `closure`); `modules/academics/calendar.ts` (`openDays()` is what step 7 uses for expected lessons); the `/school/[schoolId]/calendar` page. 114 Vitest tests and 7 Playwright tests.
+
+**Step 4 is complete.** Next is step 5, students: registration with Somali name parts, admission numbers, guardians, enrollment, and Branch transfer. For step 7: changing the weekly days off also changes which past days count as open, so decide then whether past weeks need to keep the old setting.
 
 ## Steps
 
@@ -69,7 +71,7 @@ Step 4, academic structure. Decided with the user on 2026-11-29 (CONTEXT.md): ea
 | 1 | Foundation | Schema core, RLS migration, `forSchool`/`platformDb`, isolation tests | Done |
 | 2 | Sign-in | Better Auth: phone OTP + email, Platform admin email + 2FA, invitations, `CodeSender` interface (console sender in dev), rate limits; `preferredLocale`; `so`/`en` message catalogues; locale from preference, not URL (ADR 0007, 0008) | Done |
 | 3 | Platform admin | Create School (School + first Branch + admin invitation in one transaction), suspend and reactivate, archive; status checked on every request | Done |
-| 4 | Academic structure | Academic years, terms, class levels (`levelOrder`), sections, subjects (bilingual names), staff profiles, teacher assignments (`TEACHER`-only composite FK), school calendar | |
+| 4 | Academic structure | Academic years, terms, class levels (`levelOrder`), sections, subjects (bilingual names), staff profiles, teacher assignments (`TEACHER`-only composite FK), school calendar | Done |
 | 5 | Students | Somali name parts, admission numbers, guardians + links + guardian match, enrollment, Branch transfer (zero-balance rule) | |
 | 6 | Finance | Fee structures, monthly invoices, invoice lines, payments, allocations, arrangements (exclusion constraint), reversals, adjustments, receipts + Branch counters, `invoice_balance` view | |
 | 7 | Timetable & attendance | Periods, timetable slots, lessons, lesson cover, attendance sessions and records, unmarked-lesson report | |

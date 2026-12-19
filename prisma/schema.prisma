@@ -242,6 +242,8 @@ model School {
   terms         Term[]
   classLevels   ClassLevel[]
   subjects      Subject[]
+  week          SchoolWeek?
+  closures      Closure[]
 
   @@map("school")
 }
@@ -262,6 +264,7 @@ model Branch {
   school             School             @relation(fields: [schoolId], references: [id])
   membershipBranches MembershipBranch[]
   sections           Section[]
+  closures           Closure[]
 
   @@unique([schoolId, id])
   @@unique([schoolId, code])
@@ -494,4 +497,37 @@ model TeacherAssignment {
   @@unique([sectionId, subjectId])
   @@index([schoolId, membershipId])
   @@map("teacher_assignment")
+}
+
+// CONTEXT.md: School calendar. The weekdays a School is always closed, as ISO
+// weekdays (1 = Monday … 7 = Sunday). No row means the default, Friday only.
+model SchoolWeek {
+  schoolId  String   @id @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  daysOff   Int[]    @map("days_off")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  school School @relation(fields: [schoolId], references: [id])
+
+  @@map("school_week")
+}
+
+// CONTEXT.md: Closure. A holiday or other closure, both dates included. No
+// Branch means the whole School. Closures may overlap: a day is closed if any
+// of them covers it.
+model Closure {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  schoolId  String   @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  branchId  String?  @map("branch_id") @db.Uuid
+  nameSo    String   @map("name_so")
+  nameEn    String   @map("name_en")
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+  createdAt DateTime @default(now()) @map("created_at")
+
+  school School  @relation(fields: [schoolId], references: [id])
+  branch Branch? @relation(fields: [schoolId, branchId], references: [schoolId, id], onDelete: Restrict)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, startDate])
+  @@map("closure")
 }

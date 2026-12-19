@@ -96,6 +96,14 @@ await createInvitation({
   role: "SCHOOL_ADMIN",
   invitedById: creator.id,
 });
+const calendarAdminPhone = `+25263${randomInt(1_000_000, 9_999_999)}`;
+await createInvitation({
+  schoolId: sectionsSchool.id,
+  contact: { phoneNumber: calendarAdminPhone },
+  inviteeName: "Maamule Kalandar",
+  role: "SCHOOL_ADMIN",
+  invitedById: creator.id,
+});
 const teacherPhone = `+25263${randomInt(1_000_000, 9_999_999)}`;
 await createInvitation({
   schoolId: sectionsSchool.id,
@@ -106,6 +114,6 @@ await createInvitation({
   invitedById: creator.id,
 });
 
-console.log(JSON.stringify({ schoolId: school.id, adminPhone, sectionsAdminPhone, teacherPhone }));
+console.log(JSON.stringify({ schoolId: school.id, adminPhone, sectionsAdminPhone, calendarAdminPhone, teacherPhone }));
 await disconnectSchoolDb();
 await disconnectPlatformDb();

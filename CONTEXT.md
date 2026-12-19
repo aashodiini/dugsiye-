@@ -90,7 +90,10 @@ The marking of one lesson. It is created when the teacher marks that lesson, and
 A School Administrator's assignment of another `TEACHER` membership at the same Branch to teach and mark one lesson on one date, in place of the timetabled teacher. While a cover exists, only the cover teacher may mark that lesson. The attendance session records who actually took it.
 
 **School calendar**
-The days a Branch is closed (weekends, public and religious holidays, and one-off closures). Holidays for the whole School apply to every Branch, and a Branch can add its own closures. Lessons are expected only on open days.
+The days a Branch is closed: the School's **weekly days off** plus any **closures**. Every other day is an open day, and lessons are expected only on open days. The weekly days off are one setting for the whole School, Friday only until the School changes it, and at least one weekday must stay open.
+
+**Closure**
+A public or religious holiday, or any other day or run of days without lessons, with a bilingual name. It applies to the whole School or to one Branch. Closures may overlap. Staff limited to some Branches see the School's closures and their own Branches'.
 
 **Unmarked lesson**
 A lesson the timetable says should have happened on an open day but that has no attendance session. It is reported to the School Administrator.

@@ -22,7 +22,7 @@ Somali/English school management for many Schools, each with Branches. Next.js 1
 
 ## Commands
 
-- `npm test`: Vitest. Applies migrations to `dugsiye_test` first.
+- `npm test`: Vitest. Applies migrations to `dugsiye_test` first. Faster as two shards at once (`npx vitest run --shard=1/2` and `--shard=2/2`). Don't run it alongside `test:e2e`: the production build slows the machine enough to time out test setup.
 - `npm run test:e2e`: Playwright in Chromium against a production build on port 3100, using the TEST database. Codes go to `.e2e/codes.jsonl` (`CODE_SENDER=file`). Takes about a minute (it builds first).
 - `npm run typecheck`
 - `npm run db:migrate`: `prisma migrate dev` against `dugsiye_dev`.
