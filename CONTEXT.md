@@ -26,7 +26,7 @@ An independent tenant of the Platform: the organisation that operates one or mor
 One site or campus of a School. Every School has at least one Branch. Branches are an authorization boundary, not an isolation boundary: a School-wide user sees all Branches, and a branch-limited user sees only theirs.
 
 **Branch transfer**
-Moving a student from one Branch to another within the same School. The student keeps their identity and history. This is different from a student leaving the School. A transfer is allowed only when the student's outstanding balance across all invoices is zero, including the current month's invoice from the old Branch. Invoices always stay with the Branch that issued them.
+Moving a student from one Branch to another within the same School. The student keeps their identity and history. This is different from a student leaving the School. Only a School Administrator can make a transfer. A transfer is allowed only when the student's outstanding balance across all invoices is zero, including the current month's invoice from the old Branch. Invoices always stay with the Branch that issued them.
 
 **Identity**
 One person on the Platform, identified by a phone number, an email address, or both. A person has one identity even if they work at several Schools. School staff usually sign in by phone with an SMS code ([ADR 0007](docs/0007-sign-in-with-phone-or-email.md)).
@@ -62,6 +62,12 @@ Assigns a `TEACHER` membership to teach one subject to one section, which fixes 
 
 **Student name**
 Somali naming parts: `givenName`, `fatherName`, and `grandfatherName` are required, and `greatGrandfatherName` is optional. The display name joins them in that order. There is no first or last name. The optional `motherFullName` helps tell apart students who share a full name. Excel templates use the same columns.
+
+**Admission number**
+A student's number, unique within the School and kept for life, including through a Branch transfer. The system suggests the next number, and the Registrar may type a different one, for example one the student already has in older records.
+
+**Registration**
+Adding a student to a School. It requires the student's name parts, gender, date of birth, and at least one guardian.
 
 **Guardian**
 An adult responsible for one or more students at a School, stored once per School with a name and phone number. Guardians are school data, not Platform identities. When the parent portal arrives, a guardian is linked to an identity that signs in by phone.
