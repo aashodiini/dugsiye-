@@ -67,7 +67,16 @@ Somali naming parts: `givenName`, `fatherName`, and `grandfatherName` are requir
 A student's number, unique within the School and kept for life, including through a Branch transfer. The system suggests the next number, and the Registrar may type a different one, for example one the student already has in older records.
 
 **Registration**
-Adding a student to a School. It requires the student's name parts, gender, date of birth, and at least one guardian.
+Adding a student to a School. It requires the student's name parts, gender, date of birth, a Branch, and at least one guardian, who becomes the primary contact and the fee payer. A section can be chosen then or later. If a student with the same three names exists, or the guardian's phone is already known, nothing is saved until the Registrar has decided.
+
+**Student status**
+`ACTIVE`, `WITHDRAWN` (left the School, with a date and reason, and can be taken back), or `GRADUATED`.
+
+**Student's Branch**
+The one Branch a student belongs to now, whether or not they are in a section. It decides which staff see them: staff limited to some Branches see those Branches' students, and teachers see only students in the sections they teach. It changes only by Branch transfer.
+
+**Enrollment**
+A student's place in one section for its academic year: `ACTIVE`, `COMPLETED`, `WITHDRAWN`, or `TRANSFERRED` (moved to another section or Branch). A student has at most one active enrollment per year, always at their own Branch. Moving closes the old enrollment and opens a new one, so the history is never overwritten.
 
 **Guardian**
 An adult responsible for one or more students at a School, stored once per School with a name and phone number. Guardians are school data, not Platform identities. When the parent portal arrives, a guardian is linked to an identity that signs in by phone.

@@ -244,6 +244,8 @@ model School {
   subjects      Subject[]
   week          SchoolWeek?
   closures      Closure[]
+  students      Student[]
+  guardians     Guardian[]
 
   @@map("school")
 }
@@ -265,6 +267,7 @@ model Branch {
   membershipBranches MembershipBranch[]
   sections           Section[]
   closures           Closure[]
+  students           Student[]
 
   @@unique([schoolId, id])
   @@unique([schoolId, code])
@@ -447,8 +450,10 @@ model Section {
   academicYear       AcademicYear        @relation(fields: [schoolId, academicYearId], references: [schoolId, id])
   classLevel         ClassLevel          @relation(fields: [schoolId, classLevelId], references: [schoolId, id])
   teacherAssignments TeacherAssignment[]
+  enrollments        Enrollment[]
 
   @@unique([schoolId, id])
+  @@unique([schoolId, id, academicYearId])
   @@unique([schoolId, id, classLevelId])
   @@unique([branchId, academicYearId, classLevelId, letter])
   @@index([schoolId, academicYearId])
@@ -530,4 +535,139 @@ model Closure {
   @@unique([schoolId, id])
   @@index([schoolId, startDate])
   @@map("closure")
+}
+
+// ---------------------------------------------------------------------------
+// Students (school-owned, row-level security)
+// ---------------------------------------------------------------------------
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum StudentStatus {
+  ACTIVE
+  WITHDRAWN
+  GRADUATED
+}
+
+// TRANSFERRED: the student moved to another section, at this Branch or another.
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  WITHDRAWN
+  TRANSFERRED
+}
+
+enum Relationship {
+  FATHER
+  MOTHER
+  GRANDPARENT
+  UNCLE
+  AUNT
+  SIBLING
+  OTHER
+}
+
+// CONTEXT.md: Student name, Admission number. branchId is the Branch the
+// student belongs to now; where they studied before is in their enrollments.
+model Student {
+  id                   String        @id @default(uuid(7)) @db.Uuid
+  schoolId             String        @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  branchId             String        @map("branch_id") @db.Uuid
+  admissionNumber      String        @map("admission_number")
+  givenName            String        @map("given_name")
+  fatherName           String        @map("father_name")
+  grandfatherName      String        @map("grandfather_name")
+  greatGrandfatherName String?       @map("great_grandfather_name")
+  motherFullName       String?       @map("mother_full_name")
+  gender               Gender
+  dateOfBirth          DateTime      @map("date_of_birth") @db.Date
+  status               StudentStatus @default(ACTIVE)
+  leftOn               DateTime?     @map("left_on") @db.Date
+  leftReason           String?       @map("left_reason")
+  createdAt            DateTime      @default(now()) @map("created_at")
+  updatedAt            DateTime      @updatedAt @map("updated_at")
+
+  school      School            @relation(fields: [schoolId], references: [id])
+  branch      Branch            @relation(fields: [schoolId, branchId], references: [schoolId, id])
+  guardians   GuardianStudent[]
+  enrollments Enrollment[]
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, admissionNumber])
+  @@index([schoolId, branchId, status])
+  @@index([schoolId, fatherName, grandfatherName])
+  @@map("student")
+}
+
+// The last automatic admission number given out. Locked while a number is
+// being chosen, so two Registrars never get the same one.
+model AdmissionCounter {
+  schoolId   String @id @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  lastNumber Int    @map("last_number")
+
+  @@map("admission_counter")
+}
+
+// CONTEXT.md: Guardian. Phone numbers are deliberately not unique: families
+// share phones, so a match is confirmed by a person, never assumed.
+model Guardian {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  schoolId        String   @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  fullName        String   @map("full_name")
+  phoneNumber     String   @map("phone_number")
+  preferredLocale Locale   @default(so) @map("preferred_locale")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  school   School            @relation(fields: [schoolId], references: [id])
+  students GuardianStudent[]
+
+  @@unique([schoolId, id])
+  @@index([schoolId, phoneNumber])
+  @@map("guardian")
+}
+
+// CONTEXT.md: Guardian link. At most one primary contact and one fee payer per
+// student (partial unique indexes); the service guarantees there is one.
+model GuardianStudent {
+  schoolId         String       @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  studentId        String       @map("student_id") @db.Uuid
+  guardianId       String       @map("guardian_id") @db.Uuid
+  relationship     Relationship
+  isPrimaryContact Boolean      @default(false) @map("is_primary_contact")
+  isFeePayer       Boolean      @default(false) @map("is_fee_payer")
+  createdAt        DateTime     @default(now()) @map("created_at")
+
+  student  Student  @relation(fields: [schoolId, studentId], references: [schoolId, id], onDelete: Cascade)
+  guardian Guardian @relation(fields: [schoolId, guardianId], references: [schoolId, id])
+
+  @@id([studentId, guardianId])
+  @@index([schoolId, guardianId])
+  @@map("guardian_student")
+}
+
+// CONTEXT.md: Enrollment. A student's place in one section for its academic
+// year. Moving closes the old enrollment and opens a new one, so history is
+// kept; a partial unique index allows one ACTIVE enrollment per year.
+model Enrollment {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  schoolId       String           @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  studentId      String           @map("student_id") @db.Uuid
+  sectionId      String           @map("section_id") @db.Uuid
+  academicYearId String           @map("academic_year_id") @db.Uuid
+  status         EnrollmentStatus @default(ACTIVE)
+  startedOn      DateTime         @map("started_on") @db.Date
+  endedOn        DateTime?        @map("ended_on") @db.Date
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  student Student @relation(fields: [schoolId, studentId], references: [schoolId, id])
+  section Section @relation(fields: [schoolId, sectionId, academicYearId], references: [schoolId, id, academicYearId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, sectionId, status])
+  @@index([schoolId, studentId])
+  @@map("enrollment")
 }

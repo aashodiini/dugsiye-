@@ -16,6 +16,7 @@ const { disconnectPlatformDb, platformDb } = await import("@/server/platform/db"
 const { createInvitation } = await import("@/server/platform/invitations");
 
 const run = randomUUID().slice(0, 8);
+const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000);
 const db = platformDb();
 const creator = await db.user.create({
   data: { id: `e2e-${run}`, name: "E2E", email: `e2e-${run}@example.com` },
@@ -53,7 +54,8 @@ const sectionsSchool = await db.school.create({
       ],
     },
     academicYears: {
-      create: { name: "2026–2027", startDate: new Date("2026-09-01"), endDate: new Date("2027-06-30") },
+      // Always the current year, whenever the tests run.
+      create: { name: "2026–2027", startDate: daysFromNow(-60), endDate: daysFromNow(200) },
     },
     classLevels: {
       create: [
@@ -104,6 +106,24 @@ await createInvitation({
   role: "SCHOOL_ADMIN",
   invitedById: creator.id,
 });
+// For the students test: an administrator, and a Registrar limited to Hodan.
+const studentsAdminPhone = `+25263${randomInt(1_000_000, 9_999_999)}`;
+const registrarPhone = `+25263${randomInt(1_000_000, 9_999_999)}`;
+await createInvitation({
+  schoolId: sectionsSchool.id,
+  contact: { phoneNumber: studentsAdminPhone },
+  inviteeName: "Maamule Ardayda",
+  role: "SCHOOL_ADMIN",
+  invitedById: creator.id,
+});
+await createInvitation({
+  schoolId: sectionsSchool.id,
+  contact: { phoneNumber: registrarPhone },
+  inviteeName: "Diiwaan Hodan",
+  role: "REGISTRAR",
+  branchIds: [hodanBranch.id],
+  invitedById: creator.id,
+});
 const teacherPhone = `+25263${randomInt(1_000_000, 9_999_999)}`;
 await createInvitation({
   schoolId: sectionsSchool.id,
@@ -114,6 +134,6 @@ await createInvitation({
   invitedById: creator.id,
 });
 
-console.log(JSON.stringify({ schoolId: school.id, adminPhone, sectionsAdminPhone, calendarAdminPhone, teacherPhone }));
+console.log(JSON.stringify({ schoolId: school.id, adminPhone, sectionsAdminPhone, calendarAdminPhone, studentsAdminPhone, registrarPhone, teacherPhone }));
 await disconnectSchoolDb();
 await disconnectPlatformDb();

@@ -18,6 +18,7 @@ export const PERMISSIONS = [
   "student.create",
   "student.update",
   "student.export",
+  "student.transfer", // between Branches: School Administrators only
   "enrollment.manage",
   // Attendance
   "attendance.read",
