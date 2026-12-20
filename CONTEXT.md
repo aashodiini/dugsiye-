@@ -192,11 +192,17 @@ The Registrar's year-end step for a section. The system suggests an outcome for 
 **Fee structure**
 What a School charges for each class and fee category. It is set once for the whole School, and Branches cannot override it.
 
+**One-off fee**
+A fee charged to a student when it applies (uniform, exams, books), at the fee structure's price for their class level. It waits for the student's next invoice and can be removed until then. Nobody types an amount.
+
 **Monthly invoice**
-Fees are billed monthly. Each student gets exactly one invoice per **billing month**, issued by the Branch where they are enrolled. The billing month is stored as the first day of that month. One-off fees (registration, exams, uniform, books, transport) are added as extra lines on a monthly invoice, never as separate invoices.
+Fees are billed monthly, for every month in which the student was in a section, starting with the month they were put in one and always at the full price. The Accountant issues a Branch's invoices for a month after seeing how many students and how much money, up to one month ahead; issuing is refused if either has changed since. Invoices are due on the 10th of the billing month, or on the day they are issued if that is later. Each student gets exactly one invoice per **billing month**, issued by the Branch where they are enrolled. The billing month is stored as the first day of that month. One-off fees (registration, exams, uniform, books, transport) are added as extra lines on a monthly invoice, never as separate invoices.
 
 **Issued invoice**
 Once issued, an invoice's lines are never edited. A charge that arises after the month's invoice has been issued goes on the next month's invoice. A mistake on an issued invoice is corrected with a **financial adjustment**, not by changing its lines.
+
+**Paying ahead**
+A family that wants to pay for coming months early: the Accountant issues those months' invoices for that one student, within the academic year. There is no credit balance, so every payment belongs to specific invoices.
 
 **No discounts**
 Every student pays the price in the fee structure. The system has no discounts, waivers, or scholarships.

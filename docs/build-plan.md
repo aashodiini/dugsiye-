@@ -69,6 +69,10 @@ Step 4, academic structure. Decided with the user on 2026-11-29 (CONTEXT.md): ea
 - Paying ahead: the Accountant issues that student's coming invoices early.
 - Only a School Administrator can reverse a payment, with a reason.
 
+**Step 6a (fees and invoices) is done:** migration `20261220000100_fees_invoices`; `modules/finance/` (`fees.ts`, `invoices.ts`, `money.ts`); the `/school/[schoolId]/finance/fees` and `/invoices` pages, the printable invoice, and the account section on the student page. Invoices and their lines are add-and-read only for every database role the app uses. 164 Vitest tests and 9 Playwright tests.
+
+**Step 6b is next:** payments (oldest invoice first), receipts with their own numbers per Branch, payment arrangements, reversals and adjustments (School Administrators only), the `invoice_balance` view, who-owes-what and daily cash reports, and the zero-balance rule in `transferStudent`. All money operations on a student lock them with `lockStudent()`. Use `uuidrange`, not `btree_gist`, for arrangements that can't overlap.
+
  It must add the zero-balance rule to `transferStudent` (`modules/students/enrollment.ts`). Ask in step 9: what to do with imported students whose date of birth isn't known. For step 7: changing the weekly days off also changes which past days count as open, so decide then whether past weeks need to keep the old setting.
 
 ## Steps

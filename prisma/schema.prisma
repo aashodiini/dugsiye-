@@ -247,6 +247,7 @@ model School {
   students          Student[]
   guardians         Guardian[]
   enrollmentPeriods EnrollmentPeriod[]
+  feeCategories     FeeCategory[]
 
   @@map("school")
 }
@@ -269,6 +270,7 @@ model Branch {
   sections           Section[]
   closures           Closure[]
   students           Student[]
+  invoices           StudentInvoice[]
 
   @@unique([schoolId, id])
   @@unique([schoolId, code])
@@ -292,6 +294,8 @@ model SchoolMembership {
   branches           MembershipBranch[]
   staffProfile       StaffProfile?
   teacherAssignments TeacherAssignment[]
+  chargesCreated     StudentCharge[]     @relation("chargesCreated")
+  invoicesIssued     StudentInvoice[]    @relation("invoicesIssued")
 
   @@unique([userId, schoolId])
   @@unique([schoolId, id])
@@ -348,9 +352,11 @@ model AcademicYear {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  school   School    @relation(fields: [schoolId], references: [id])
-  terms    Term[]
-  sections Section[]
+  school    School           @relation(fields: [schoolId], references: [id])
+  terms     Term[]
+  sections  Section[]
+  feePrices FeePrice[]
+  invoices  StudentInvoice[]
 
   @@unique([schoolId, id])
   @@unique([schoolId, name])
@@ -388,9 +394,10 @@ model ClassLevel {
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 
-  school   School              @relation(fields: [schoolId], references: [id])
-  subjects ClassLevelSubject[]
-  sections Section[]
+  school    School              @relation(fields: [schoolId], references: [id])
+  subjects  ClassLevelSubject[]
+  sections  Section[]
+  feePrices FeePrice[]
 
   @@unique([schoolId, id])
   @@unique([schoolId, levelOrder])
@@ -595,6 +602,8 @@ model Student {
   branch      Branch            @relation(fields: [schoolId, branchId], references: [schoolId, id])
   guardians   GuardianStudent[]
   enrollments Enrollment[]
+  charges     StudentCharge[]
+  invoices    StudentInvoice[]
 
   @@unique([schoolId, id])
   @@unique([schoolId, admissionNumber])
@@ -686,4 +695,134 @@ model EnrollmentPeriod {
 
   @@unique([schoolId, id])
   @@map("enrollment_period")
+}
+
+// ---------------------------------------------------------------------------
+// Finance (school-owned, row-level security). Amounts are whole USD cents
+// (ADR 0003).
+// ---------------------------------------------------------------------------
+
+enum FeeKind {
+  MONTHLY
+  ONE_OFF
+}
+
+// What a fee is for: tuition, uniform, exams. MONTHLY fees are on every
+// invoice; ONE_OFF fees are charged to a student when they apply.
+model FeeCategory {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  schoolId  String   @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  kind      FeeKind
+  nameSo    String   @map("name_so")
+  nameEn    String   @map("name_en")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  school  School          @relation(fields: [schoolId], references: [id])
+  prices  FeePrice[]
+  charges StudentCharge[]
+  lines   InvoiceLine[]
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, nameSo])
+  @@unique([schoolId, nameEn])
+  @@map("fee_category")
+}
+
+// CONTEXT.md: Fee structure. One price per class level, fee, and academic
+// year, the same at every Branch. No row means the fee doesn't apply.
+model FeePrice {
+  schoolId       String   @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  classLevelId   String   @map("class_level_id") @db.Uuid
+  feeCategoryId  String   @map("fee_category_id") @db.Uuid
+  amountCents    Int      @map("amount_cents")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  academicYear AcademicYear @relation(fields: [schoolId, academicYearId], references: [schoolId, id])
+  classLevel   ClassLevel   @relation(fields: [schoolId, classLevelId], references: [schoolId, id])
+  feeCategory  FeeCategory  @relation(fields: [schoolId, feeCategoryId], references: [schoolId, id])
+
+  @@id([academicYearId, classLevelId, feeCategoryId])
+  @@map("fee_price")
+}
+
+// A one-off fee for one student, waiting for their next invoice. It is billed
+// once an invoice line points at it; until then it can be removed.
+model StudentCharge {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  schoolId      String   @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  studentId     String   @map("student_id") @db.Uuid
+  feeCategoryId String   @map("fee_category_id") @db.Uuid
+  amountCents   Int      @map("amount_cents")
+  createdById   String   @map("created_by_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  student     Student          @relation(fields: [schoolId, studentId], references: [schoolId, id])
+  feeCategory FeeCategory      @relation(fields: [schoolId, feeCategoryId], references: [schoolId, id])
+  createdBy   SchoolMembership @relation("chargesCreated", fields: [schoolId, createdById], references: [schoolId, id])
+  line        InvoiceLine?
+
+  @@unique([schoolId, id])
+  @@index([schoolId, studentId])
+  @@map("student_charge")
+}
+
+// The last invoice number each Branch has used. Locked while invoices are
+// issued, so numbers have no gaps or repeats.
+model BranchCounter {
+  branchId          String @id @map("branch_id") @db.Uuid
+  schoolId          String @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  lastInvoiceNumber Int    @default(0) @map("last_invoice_number")
+
+  @@map("branch_counter")
+}
+
+// CONTEXT.md: Monthly invoice, Issued invoice. Never changed once issued: the
+// application's database role may only add and read invoices and their lines.
+model StudentInvoice {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  schoolId       String   @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  studentId      String   @map("student_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  billingMonth   DateTime @map("billing_month") @db.Date
+  number         Int
+  issuedOn       DateTime @map("issued_on") @db.Date
+  dueOn          DateTime @map("due_on") @db.Date
+  issuedById     String   @map("issued_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  branch       Branch           @relation(fields: [schoolId, branchId], references: [schoolId, id])
+  student      Student          @relation(fields: [schoolId, studentId], references: [schoolId, id])
+  academicYear AcademicYear     @relation(fields: [schoolId, academicYearId], references: [schoolId, id])
+  issuedBy     SchoolMembership @relation("invoicesIssued", fields: [schoolId, issuedById], references: [schoolId, id])
+  lines        InvoiceLine[]
+
+  @@unique([schoolId, id])
+  @@unique([studentId, billingMonth])
+  @@unique([branchId, number])
+  @@index([schoolId, branchId, billingMonth])
+  @@map("student_invoice")
+}
+
+// The fee's name and price are copied, so later changes to the fee table
+// never alter an issued invoice.
+model InvoiceLine {
+  id            String  @id @default(uuid(7)) @db.Uuid
+  schoolId      String  @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  invoiceId     String  @map("invoice_id") @db.Uuid
+  feeCategoryId String  @map("fee_category_id") @db.Uuid
+  chargeId      String? @unique @map("charge_id") @db.Uuid
+  nameSo        String  @map("name_so")
+  nameEn        String  @map("name_en")
+  amountCents   Int     @map("amount_cents")
+
+  invoice     StudentInvoice @relation(fields: [schoolId, invoiceId], references: [schoolId, id], onDelete: Restrict)
+  feeCategory FeeCategory    @relation(fields: [schoolId, feeCategoryId], references: [schoolId, id])
+  charge      StudentCharge? @relation(fields: [schoolId, chargeId], references: [schoolId, id], onDelete: Restrict)
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, chargeId])
+  @@index([schoolId, invoiceId])
+  @@map("invoice_line")
 }

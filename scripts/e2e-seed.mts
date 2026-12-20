@@ -135,6 +135,60 @@ await createInvitation({
   invitedById: creator.id,
 });
 
-console.log(JSON.stringify({ schoolId: school.id, adminPhone, sectionsAdminPhone, calendarAdminPhone, studentsAdminPhone, registrarPhone, teacherPhone }));
+// A School of its own for the finance test, so billing counts are exact: two
+// students in Fasalka 1-A, an administrator, and an Accountant at its Branch.
+const financeSchool = await db.school.create({
+  data: {
+    name: `E2E Finance ${run}`,
+    slug: `e2e-finance-${run}`,
+    schoolCode: `E2F-${run}`,
+    createdById: creator.id,
+    branches: { create: { code: "HODAN", nameSo: "Laanta Hodan", nameEn: "Hodan Branch" } },
+    academicYears: { create: { name: "2026–2027", startDate: daysFromNow(-60), endDate: daysFromNow(200) } },
+    classLevels: { create: { nameSo: "Fasalka 1", nameEn: "Grade 1", levelOrder: 1 } },
+  },
+  include: { branches: true, academicYears: true, classLevels: true },
+});
+const financeIds = { schoolId: financeSchool.id, branchId: financeSchool.branches[0].id };
+const financeSection = await db.section.create({
+  data: {
+    ...financeIds,
+    academicYearId: financeSchool.academicYears[0].id,
+    classLevelId: financeSchool.classLevels[0].id,
+    letter: "A",
+  },
+});
+for (const [i, givenName] of ["Maryan", "Yuusuf"].entries()) {
+  const student = await db.student.create({
+    data: {
+      ...financeIds, givenName, fatherName: "Cali", grandfatherName: "Nuur", admissionNumber: `000${i + 1}`,
+      gender: i === 0 ? "FEMALE" : "MALE", dateOfBirth: new Date("2016-01-01"),
+    },
+  });
+  const guardian = await db.guardian.create({
+    data: { schoolId: financeSchool.id, fullName: "Cali Nuur Faarax", phoneNumber: `+25261${randomInt(1_000_000, 9_999_999)}`, preferredLocale: i === 0 ? "en" : "so" },
+  });
+  await db.guardianStudent.create({
+    data: { schoolId: financeSchool.id, studentId: student.id, guardianId: guardian.id, relationship: "FATHER", isPrimaryContact: true, isFeePayer: true },
+  });
+  await db.enrollment.create({
+    data: {
+      schoolId: financeSchool.id, studentId: student.id, sectionId: financeSection.id,
+      academicYearId: financeSection.academicYearId, startedOn: daysFromNow(-1),
+    },
+  });
+}
+const financeAdminPhone = `+25263${randomInt(1_000_000, 9_999_999)}`;
+const accountantPhone = `+25263${randomInt(1_000_000, 9_999_999)}`;
+await createInvitation({
+  schoolId: financeSchool.id, contact: { phoneNumber: financeAdminPhone }, inviteeName: "Maamule Maaliyad",
+  role: "SCHOOL_ADMIN", invitedById: creator.id,
+});
+await createInvitation({
+  schoolId: financeSchool.id, contact: { phoneNumber: accountantPhone }, inviteeName: "Xisaabiye Hodan",
+  role: "ACCOUNTANT", branchIds: [financeIds.branchId], invitedById: creator.id,
+});
+
+console.log(JSON.stringify({ schoolId: school.id, adminPhone, sectionsAdminPhone, calendarAdminPhone, studentsAdminPhone, registrarPhone, financeAdminPhone, accountantPhone, teacherPhone }));
 await disconnectSchoolDb();
 await disconnectPlatformDb();

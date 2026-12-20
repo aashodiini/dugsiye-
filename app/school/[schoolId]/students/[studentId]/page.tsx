@@ -7,6 +7,7 @@ import { todayIn } from "@/modules/academics/years";
 import { getStudent, studentName } from "@/modules/students/students";
 import { getMessages } from "@/server/i18n/locale";
 import { requireSchool } from "@/server/tenant/school-context";
+import { StudentAccount } from "../../finance/student-account";
 import { branchOptions, sectionOptions } from "../options";
 import { AddGuardian, EditStudent, EnrollForm, GuardianActions, ReadmitButton, TransferForm, WithdrawForm } from "./panels";
 
@@ -146,6 +147,8 @@ async function Student({ params }: Pick<Props, "params">) {
         )}
         {canEnroll && <EnrollForm {...ids} sections={sections.filter((s) => s.branchId === student.branchId)} />}
       </section>
+
+      {ctx.can("finance.report.read") && <StudentAccount ctx={ctx} studentId={student.id} active={active} />}
 
       {otherBranches.length > 0 && (
         <section aria-labelledby="transfer" className={card}>
