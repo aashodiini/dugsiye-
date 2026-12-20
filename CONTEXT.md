@@ -208,13 +208,22 @@ A family that wants to pay for coming months early: the Accountant issues those 
 Every student pays the price in the fee structure. The system has no discounts, waivers, or scholarships.
 
 **Financial adjustment**
-A correction to an issued invoice's amount, with a required reason, the person who made it, and a timestamp. It is used only to fix mistakes, never to give a discount.
+A correction to an issued invoice's amount, with a required reason, the person who made it, and a timestamp. It is used only to fix mistakes, never to give a discount, and only by a School Administrator. It can't take off more than is still owed: if too much was already paid, the payment is reversed first.
 
 **Branch cash**
 Each Branch collects and accounts for its own money. Payments, receipts, and the receipt number sequence belong to the Branch where the money was received. Head office sees the totals across Branches but does not take payments itself.
 
 **Payment**
-Money received from one student's family for that one student. A parent paying for several children makes one payment per child, and each payment gets its own receipt. A payment can be split across several of that student's invoices, but never across siblings.
+Money received from one student's family for that one student. A parent paying for several children makes one payment per child, and each payment gets its own receipt. A payment can be split across several of that student's invoices, but never across siblings. It always pays the oldest invoices first and can't be more than what is owed. Once recorded it is never edited or deleted.
+
+**Receipt**
+The printed record of a payment, in the fee payer's language, with a number that is unique and without gaps per Branch.
+
+**Reversal**
+Cancelling a payment recorded by mistake. Only a School Administrator can do it, with a reason, so whoever takes the cash can't remove the record of it. The payment and its receipt stay visible, the fees are owed again, and a reversal can't be undone. Its transaction reference can then be used again.
+
+**Daily cash**
+One Branch's money for one day: payments received that day by method, less reversals made that day. A payment reversed later still counts on the day it was received, so a past day's figures never change.
 
 **Payment method**
 How a payment was received: `CASH`, `MOBILE_MONEY`, or `BANK_TRANSFER`. A mobile-money payment also records its provider (`EVC_PLUS`, `ZAAD`, `SAHAL`, `EDAHAB`) and transaction reference. A bank transfer records its bank reference. Release 1 records these payments by hand and does not connect to any provider.

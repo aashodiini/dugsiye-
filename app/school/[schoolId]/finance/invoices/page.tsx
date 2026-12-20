@@ -115,6 +115,7 @@ async function Invoices({ params, searchParams }: Pick<Props, "params" | "search
                   <th className="px-4 py-2 font-medium">{t.number}</th>
                   <th className="px-4 py-2 font-medium">{t.student}</th>
                   <th className="px-4 py-2 text-right font-medium">{t.total}</th>
+                  <th className="px-4 py-2 text-right font-medium">{t.remaining}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -126,7 +127,10 @@ async function Invoices({ params, searchParams }: Pick<Props, "params" | "search
                       </Link>
                     </td>
                     <td className="px-4 py-2">{studentName(i.student)}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{formatCents(i.totalCents)}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{formatCents(i.billedCents)}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">
+                      {i.outstandingCents === 0 ? t.paid : formatCents(i.outstandingCents)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

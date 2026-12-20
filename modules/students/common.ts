@@ -46,10 +46,11 @@ export function visibleStudents(ctx: StudentCtx): Prisma.StudentWhereInput {
 }
 
 // Loads a student the caller may see and locks the row, so that two people
-// changing the same student at once take turns.
+// changing the same student at once take turns. NO KEY, because issuing a
+// Branch's invoices only refers to the student: a full lock would deadlock.
 export async function lockStudent(db: SchoolDb, ctx: StudentCtx, studentId: string) {
   parse(uuid, studentId);
-  await db.$queryRaw`SELECT id FROM student WHERE id = ${studentId}::uuid FOR UPDATE`;
+  await db.$queryRaw`SELECT id FROM student WHERE id = ${studentId}::uuid FOR NO KEY UPDATE`;
   const student = await db.student.findFirst({ where: { AND: [{ id: studentId }, visibleStudents(ctx)] } });
   if (!student) throw new StudentError("NOT_FOUND");
   return student;

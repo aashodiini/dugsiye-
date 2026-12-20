@@ -18,7 +18,7 @@ import {
 
 export type T = Messages["school"]["finance"];
 
-function Result({ t, state, pending, ok = t.saved }: { t: T; state: ActionState; pending: boolean; ok?: string }) {
+export function Result({ t, state, pending, ok = t.saved }: { t: T; state: ActionState; pending: boolean; ok?: string }) {
   if (pending) return null;
   if (state.error) {
     const text = t.errors[state.error as keyof T["errors"]] ?? t.errors.UNKNOWN;
@@ -27,7 +27,7 @@ function Result({ t, state, pending, ok = t.saved }: { t: T; state: ActionState;
   return state.ok ? <span role="status" className="text-sm text-emerald-700">{ok}</span> : null;
 }
 
-function RunButton({
+export function RunButton({
   t,
   run,
   confirm,

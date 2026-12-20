@@ -6,6 +6,7 @@ import { lockStudent, visibleStudents } from "@/modules/students/common";
 import { studentName } from "@/modules/students/students";
 import { forSchool, type SchoolDb } from "@/server/database/school";
 import { inBranchScope } from "@/server/tenant/school-context";
+import { invoiceBalances } from "./balances";
 import {
   addMonths,
   FinanceError,
@@ -271,8 +272,14 @@ export async function removeCharge(ctx: Ctx, studentId: string, chargeId: string
   }
 }
 
-const invoiceTotal = { lines: { select: { amountCents: true } } } as const;
-const sumLines = (lines: { amountCents: number }[]) => lines.reduce((sum, l) => sum + l.amountCents, 0);
+// Adds what each invoice comes to after adjustments, and what is still owed.
+async function withBalances<T extends { id: string }>(db: SchoolDb, invoices: T[]) {
+  const balances = await invoiceBalances(db, invoices.map((i) => i.id));
+  return invoices.map((invoice) => {
+    const { billedCents, paidCents, outstandingCents } = balances.get(invoice.id)!;
+    return { ...invoice, billedCents, paidCents, outstandingCents };
+  });
+}
 
 const listInput = z.object({ branchId: uuid, month: monthInput, page: z.coerce.number().int().min(1).max(10_000).catch(1) });
 
@@ -288,10 +295,10 @@ export async function listInvoices(ctx: Ctx, input: { branchId: string; month: s
       orderBy: { number: "asc" },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: { student: true, ...invoiceTotal },
+      include: { student: true },
     });
     return {
-      invoices: invoices.map(({ lines, ...invoice }) => ({ ...invoice, totalCents: sumLines(lines) })),
+      invoices: await withBalances(db, invoices),
       count,
       page,
       pages: Math.max(1, Math.ceil(count / PAGE_SIZE)),
@@ -299,7 +306,8 @@ export async function listInvoices(ctx: Ctx, input: { branchId: string; month: s
   });
 }
 
-// A student's invoices, and the one-off fees waiting for their next one.
+// A student's invoices with what is owed on each, their payments and
+// arrangements, and the one-off fees waiting for their next invoice.
 export async function studentAccount(ctx: Ctx, studentId: string) {
   requirePermission(ctx, "finance.report.read");
   parse(uuid, studentId);
@@ -309,17 +317,23 @@ export async function studentAccount(ctx: Ctx, studentId: string) {
     const invoices = await db.studentInvoice.findMany({
       where: { studentId },
       orderBy: { billingMonth: "desc" },
-      include: { branch: true, ...invoiceTotal },
+      include: { branch: true },
+    });
+    const payments = await db.payment.findMany({
+      where: { studentId },
+      orderBy: [{ receivedOn: "desc" }, { createdAt: "desc" }],
+      include: { branch: true },
+    });
+    const arrangements = await db.paymentArrangement.findMany({
+      where: { studentId, revokedAt: null },
+      orderBy: { fromMonth: "asc" },
     });
     const waiting = await db.studentCharge.findMany({
       where: { studentId, line: null },
       orderBy: { createdAt: "asc" },
       include: { feeCategory: true },
     });
-    return {
-      invoices: invoices.map(({ lines, ...invoice }) => ({ ...invoice, totalCents: sumLines(lines) })),
-      waiting,
-    };
+    return { invoices: await withBalances(db, invoices), payments, arrangements, waiting };
   });
 }
 
@@ -328,19 +342,21 @@ export async function studentAccount(ctx: Ctx, studentId: string) {
 export async function getInvoice(ctx: Ctx, invoiceId: string) {
   requirePermission(ctx, "finance.report.read");
   if (!uuid.safeParse(invoiceId).success) return null;
-  const invoice = await forSchool(ctx.school.id, (db) =>
-    db.studentInvoice.findUnique({
+  const invoice = await forSchool(ctx.school.id, async (db) => {
+    const found = await db.studentInvoice.findUnique({
       where: { id: invoiceId },
       include: {
         branch: true,
         academicYear: true,
         lines: { orderBy: { id: "asc" } },
+        adjustments: { orderBy: { createdAt: "asc" } },
         student: { include: { guardians: { where: { isFeePayer: true }, include: { guardian: true } } } },
       },
-    }),
-  );
+    });
+    return found && (await withBalances(db, [found]))[0];
+  });
   if (!invoice || !inBranchScope(ctx, invoice.branchId)) return null;
-  return { ...invoice, totalCents: sumLines(invoice.lines), feePayer: invoice.student.guardians[0]?.guardian ?? null };
+  return { ...invoice, feePayer: invoice.student.guardians[0]?.guardian ?? null };
 }
 
 export const invoiceNumber = (branchCode: string, number: number) => `${branchCode}-${String(number).padStart(5, "0")}`;

@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { studentBalances, sumOutstanding } from "@/modules/finance/balances";
 import { forSchool, type SchoolDb } from "@/server/database/school";
 import { inBranchScope } from "@/server/tenant/school-context";
 import {
@@ -96,8 +97,8 @@ export async function enrollStudent(ctx: Ctx, studentId: string, sectionId: stri
 }
 
 // Moves a student to another Branch, keeping their identity and history, and
-// into a section there if one is given.
-// Step 6 adds the rule that they must owe nothing first (CONTEXT.md: Branch transfer).
+// into a section there if one is given. They must owe nothing first, including
+// invoices issued early (CONTEXT.md: Branch transfer).
 export async function transferStudent(ctx: Ctx, studentId: string, input: { branchId: string; sectionId: string | null }) {
   requirePermission(ctx, "student.transfer");
   const { branchId, sectionId } = parse(z.object({ branchId: uuid, sectionId: uuid.nullable() }), input);
@@ -107,6 +108,7 @@ export async function transferStudent(ctx: Ctx, studentId: string, input: { bran
     if (student.status !== "ACTIVE") throw new StudentError("NOT_ACTIVE");
     if (student.branchId === branchId) throw new StudentError("SAME_BRANCH");
     if (!(await db.branch.findUnique({ where: { id: branchId } }))) throw new StudentError("NOT_FOUND");
+    if (sumOutstanding(await studentBalances(db, student.id)) > 0) throw new StudentError("OWES_MONEY");
 
     await closeCurrentEnrollments(db, ctx, student.id, "TRANSFERRED");
     const moved = await db.student.update({ where: { id: student.id }, data: { branchId } });

@@ -71,7 +71,9 @@ Step 4, academic structure. Decided with the user on 2026-11-29 (CONTEXT.md): ea
 
 **Step 6a (fees and invoices) is done:** migration `20261220000100_fees_invoices`; `modules/finance/` (`fees.ts`, `invoices.ts`, `money.ts`); the `/school/[schoolId]/finance/fees` and `/invoices` pages, the printable invoice, and the account section on the student page. Invoices and their lines are add-and-read only for every database role the app uses. 164 Vitest tests and 9 Playwright tests.
 
-**Step 6b is next:** payments (oldest invoice first), receipts with their own numbers per Branch, payment arrangements, reversals and adjustments (School Administrators only), the `invoice_balance` view, who-owes-what and daily cash reports, and the zero-balance rule in `transferStudent`. All money operations on a student lock them with `lockStudent()`. Use `uuidrange`, not `btree_gist`, for arrangements that can't overlap.
+**Step 6b (payments) is done, which completes step 6:** migration `20261220000200_payments`, with the `invoice_balance` view and triggers that refuse an unmatched payment, an invoice below zero, or a second reversal; `modules/finance/` (`balances.ts`, `payments.ts`, `reports.ts`); receipts, "Who owes", and "Daily cash" pages; payments, arrangements, and corrections on the student and invoice pages; the zero-balance rule in `transferStudent`. 179 Vitest tests and 9 Playwright tests.
+
+**Next is step 7, timetable and attendance.**
 
  It must add the zero-balance rule to `transferStudent` (`modules/students/enrollment.ts`). Ask in step 9: what to do with imported students whose date of birth isn't known. For step 7: changing the weekly days off also changes which past days count as open, so decide then whether past weeks need to keep the old setting.
 
@@ -83,8 +85,8 @@ Step 4, academic structure. Decided with the user on 2026-11-29 (CONTEXT.md): ea
 | 2 | Sign-in | Better Auth: phone OTP + email, Platform admin email + 2FA, invitations, `CodeSender` interface (console sender in dev), rate limits; `preferredLocale`; `so`/`en` message catalogues; locale from preference, not URL (ADR 0007, 0008) | Done |
 | 3 | Platform admin | Create School (School + first Branch + admin invitation in one transaction), suspend and reactivate, archive; status checked on every request | Done |
 | 4 | Academic structure | Academic years, terms, class levels (`levelOrder`), sections, subjects (bilingual names), staff profiles, teacher assignments (`TEACHER`-only composite FK), school calendar | Done |
-| 5 | Students | Somali name parts, admission numbers, guardians + links + guardian match, enrollment, Branch transfer (zero-balance rule) | Done, except the zero-balance rule for transfers (step 6) |
-| 6 | Finance | Fee structures, monthly invoices, invoice lines, payments, allocations, arrangements (exclusion constraint), reversals, adjustments, receipts + Branch counters, `invoice_balance` view | |
+| 5 | Students | Somali name parts, admission numbers, guardians + links + guardian match, enrollment, Branch transfer (zero-balance rule) | Done |
+| 6 | Finance | Fee structures, monthly invoices, invoice lines, payments, allocations, arrangements (exclusion constraint), reversals, adjustments, receipts + Branch counters, `invoice_balance` view | Done |
 | 7 | Timetable & attendance | Periods, timetable slots, lessons, lesson cover, attendance sessions and records, unmarked-lesson report | |
 | 8 | Examinations | Assessments, grade status, make-ups, subject results, section rank, result publication per Branch, grade corrections | |
 | 9 | Excel imports | Templates (versioned), upload, validation, preview, commit; current-year vs full-history scope; name splitting; historical records (ADR 0006) | |

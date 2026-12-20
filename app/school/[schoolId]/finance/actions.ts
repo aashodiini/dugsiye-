@@ -1,10 +1,18 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import type { Permission } from "@/modules/authorization/permissions";
 import { FinanceError } from "@/modules/finance/common";
 import { createFeeCategory, deleteFeeCategory, setFeePrices } from "@/modules/finance/fees";
 import { addCharge, issueAhead, issueInvoices, removeCharge } from "@/modules/finance/invoices";
+import {
+  adjustInvoice,
+  createArrangement,
+  recordPayment,
+  reversePayment,
+  revokeArrangement,
+} from "@/modules/finance/payments";
 import { StudentError } from "@/modules/students/common";
 import { requireSchool, type SchoolContext } from "@/server/tenant/school-context";
 
@@ -70,4 +78,48 @@ export async function removeChargeAction(schoolId: string, studentId: string, ch
 
 export async function issueAheadAction(schoolId: string, studentId: string, form: FormData) {
   return run(schoolId, "invoice.create", (ctx) => issueAhead(ctx, studentId, Number(text(form, "months"))));
+}
+
+// Opens the receipt, ready to print.
+export async function recordPaymentAction(schoolId: string, studentId: string, expectedOutstandingCents: number, form: FormData) {
+  let paymentId = "";
+  const state = await run(schoolId, "payment.record", async (ctx) => {
+    ({ paymentId } = await recordPayment(ctx, studentId, {
+      amount: text(form, "amount"),
+      method: text(form, "method"),
+      mobileProvider: text(form, "mobileProvider"),
+      reference: text(form, "reference"),
+      expectedOutstandingCents,
+    }));
+  });
+  if (paymentId) redirect(`/school/${schoolId}/finance/receipts/${paymentId}`);
+  return state;
+}
+
+export async function reversePaymentAction(schoolId: string, paymentId: string, form: FormData) {
+  return run(schoolId, "payment.reverse", (ctx) => reversePayment(ctx, paymentId, text(form, "reason")));
+}
+
+export async function adjustInvoiceAction(schoolId: string, invoiceId: string, form: FormData) {
+  return run(schoolId, "invoice.adjust", (ctx) =>
+    adjustInvoice(ctx, invoiceId, {
+      amount: text(form, "amount"),
+      direction: text(form, "direction") as "ADD",
+      reason: text(form, "reason"),
+    }),
+  );
+}
+
+export async function createArrangementAction(schoolId: string, studentId: string, form: FormData) {
+  return run(schoolId, "arrangement.approve", (ctx) =>
+    createArrangement(ctx, studentId, {
+      fromMonth: text(form, "fromMonth"),
+      untilMonth: text(form, "untilMonth"),
+      reason: text(form, "reason"),
+    }),
+  );
+}
+
+export async function revokeArrangementAction(schoolId: string, studentId: string, arrangementId: string) {
+  return run(schoolId, "arrangement.approve", (ctx) => revokeArrangement(ctx, studentId, arrangementId));
 }

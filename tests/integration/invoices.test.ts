@@ -1,7 +1,5 @@
-import { randomInt, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { roleCan, type Permission, type SchoolRole } from "@/modules/authorization/permissions";
-import { addMonths, FinanceError, lastDayOf, monthKey, monthOf } from "@/modules/finance/common";
+import { addMonths, FinanceError, lastDayOf, monthKey } from "@/modules/finance/common";
 import { createFeeCategory, deleteFeeCategory, listFeePrices, setFeePrices } from "@/modules/finance/fees";
 import {
   addCharge,
@@ -15,104 +13,17 @@ import {
 } from "@/modules/finance/invoices";
 import { StudentError } from "@/modules/students/common";
 import { enrollStudent, withdrawStudent } from "@/modules/students/enrollment";
-import { registerStudent } from "@/modules/students/students";
 import { disconnectSchoolDb, forSchool } from "@/server/database/school";
 import { disconnectPlatformDb, platformDb } from "@/server/platform/db";
+import { makeFinanceSchool, month, thisMonth } from "../support/finance-school";
 
 // CONTEXT.md: Fee structure, Monthly invoice, Issued invoice, No discounts.
 // Every test gets its own School, so counts and totals are exact.
 
-type Ctx = Parameters<typeof issueInvoices>[0];
 const rejectsWith = (promise: Promise<unknown>, code: string) => expect(promise).rejects.toThrow(new FinanceError(code));
-const thisMonth = monthOf(new Date());
-const month = (offset = 0) => monthKey(addMonths(thisMonth, offset));
-let n = 0;
-
-async function makeSchool() {
-  const run = randomUUID().slice(0, 8);
-  const db = platformDb();
-  const user = await db.user.create({ data: { id: `fin-${run}`, name: "C", email: `fin-${run}@example.com` } });
-  const school = await db.school.create({
-    data: {
-      name: `Finance ${run}`,
-      slug: `finance-${run}`,
-      schoolCode: `FI-${run}`,
-      createdById: user.id,
-      branches: {
-        create: [
-          { code: "HODAN", nameSo: "Hodan", nameEn: "Hodan" },
-          { code: "WADAJIR", nameSo: "Wadajir", nameEn: "Wadajir" },
-        ],
-      },
-      // From three months ago to the end of the month after next.
-      academicYears: { create: { name: "Y", startDate: addMonths(thisMonth, -3), endDate: lastDayOf(addMonths(thisMonth, 2)) } },
-      enrollmentPeriods: { create: { startDate: addMonths(thisMonth, -3), endDate: addMonths(thisMonth, 3) } },
-      classLevels: {
-        create: [
-          { nameSo: "Fasalka 1", nameEn: "Grade 1", levelOrder: 1 },
-          { nameSo: "Fasalka 2", nameEn: "Grade 2", levelOrder: 2 },
-        ],
-      },
-      memberships: { create: { userId: user.id, role: "SCHOOL_ADMIN", status: "ACTIVE" } },
-    },
-    include: { branches: true, academicYears: true, classLevels: { orderBy: { levelOrder: "asc" } }, memberships: true },
-  });
-  const ctx = (role: SchoolRole, branchIds: string[] = []): Ctx => ({
-    school: { id: school.id, name: "x", defaultLocale: "so", timezone: "Africa/Mogadishu" },
-    can: (p: Permission) => roleCan(role, p),
-    branchIds,
-    membershipId: school.memberships[0].id,
-    role,
-  });
-  const admin = ctx("SCHOOL_ADMIN");
-  const [hodan, wadajir] = ["HODAN", "WADAJIR"].map((c) => school.branches.find((b) => b.code === c)!.id);
-  const [grade1, grade2] = school.classLevels.map((l) => l.id);
-  const yearId = school.academicYears[0].id;
-  const section = async (branchId: string, classLevelId: string) =>
-    (
-      await db.section.create({
-        data: { schoolId: school.id, branchId, academicYearId: yearId, classLevelId, letter: "A" },
-      })
-    ).id;
-  const sections = {
-    hodan1: await section(hodan, grade1),
-    hodan2: await section(hodan, grade2),
-    wadajir1: await section(wadajir, grade1),
-  };
-  const fee = async (kind: "MONTHLY" | "ONE_OFF", nameEn: string, prices: Record<string, string>) => {
-    const category = (await createFeeCategory(admin, { kind, nameSo: `${nameEn} so`, nameEn }))!;
-    await setFeePrices(admin, {
-      academicYearId: yearId,
-      prices: Object.entries(prices).map(([classLevelId, amount]) => ({ classLevelId, feeCategoryId: category.id, amount })),
-    });
-    return category.id;
-  };
-  const student = async (branchId: string, sectionId: string | null) => {
-    const result = await registerStudent(
-      admin,
-      {
-        givenName: `Arday${++n}`, fatherName: "Cali", grandfatherName: "Nuur", gender: "MALE",
-        dateOfBirth: "2015-01-01", branchId, sectionId, admissionNumber: "",
-      },
-      { fullName: "Cali Nuur", phoneNumber: `+25261${randomInt(1e6, 1e7 - 1)}`, relationship: "FATHER", preferredLocale: "en" },
-    );
-    if (result.status !== "registered") throw new Error("expected registration");
-    return result.studentId;
-  };
-  // Pretends the student was put in their section in an earlier month.
-  const enrolledSince = (studentId: string, startedOn: Date) =>
-    forSchool(school.id, (db) => db.enrollment.updateMany({ where: { studentId }, data: { startedOn } }));
-  // Previews, then issues exactly what was shown.
-  const bill = async (c: Ctx, branchId: string, m = month()) => {
-    const { count, totalCents } = await previewInvoices(c, { branchId, month: m });
-    return issueInvoices(c, { branchId, month: m, expectedCount: count, expectedTotalCents: totalCents });
-  };
-  return { id: school.id, ctx, admin, hodan, wadajir, grade1, grade2, yearId, sections, fee, student, enrolledSince, bill };
-}
-
-let other: Awaited<ReturnType<typeof makeSchool>>;
+let other: Awaited<ReturnType<typeof makeFinanceSchool>>;
 beforeAll(async () => {
-  other = await makeSchool();
+  other = await makeFinanceSchool();
 }, 30_000);
 afterAll(async () => {
   await disconnectSchoolDb();
@@ -121,7 +32,7 @@ afterAll(async () => {
 
 describe("the fee structure", () => {
   it("saves, changes, and clears prices, refusing bad amounts", async () => {
-    const s = await makeSchool();
+    const s = await makeFinanceSchool();
     const tuition = await s.fee("MONTHLY", "Tuition", { [s.grade1]: "25.50", [s.grade2]: "30" });
     const prices = async () =>
       Object.fromEntries((await listFeePrices(s.admin, s.yearId)).map((p) => [p.classLevelId, p.amountCents]));
@@ -144,7 +55,7 @@ describe("the fee structure", () => {
 
 describe("issuing a month's invoices", () => {
   it("bills the Branch's students at their class level's price, with gapless numbers", async () => {
-    const s = await makeSchool();
+    const s = await makeFinanceSchool();
     await s.fee("MONTHLY", "Tuition", { [s.grade1]: "25", [s.grade2]: "30" });
     await s.fee("MONTHLY", "Transport", { [s.grade2]: "5.50" });
     await s.student(s.hodan, s.sections.hodan1);
@@ -158,7 +69,7 @@ describe("issuing a month's invoices", () => {
     });
     await s.bill(accountant, s.hodan);
     const { invoices } = await listInvoices(accountant, { branchId: s.hodan, month: month() });
-    expect(invoices.map((i) => [i.number, i.totalCents])).toEqual([[1, 2500], [2, 3550]]);
+    expect(invoices.map((i) => [i.number, i.billedCents])).toEqual([[1, 2500], [2, 3550]]);
     const printed = (await getInvoice(accountant, invoices[1].id))!;
     expect(printed.studentId).toBe(second);
     expect(printed.lines.map((l) => l.nameEn)).toEqual(["Tuition", "Transport"]);
@@ -175,7 +86,7 @@ describe("issuing a month's invoices", () => {
   });
 
   it("never bills a student twice, even when two people press the button together", async () => {
-    const s = await makeSchool();
+    const s = await makeFinanceSchool();
     await s.fee("MONTHLY", "Tuition", { [s.grade1]: "25" });
     for (let i = 0; i < 3; i++) await s.student(s.hodan, s.sections.hodan1);
     const request = { branchId: s.hodan, month: month(), expectedCount: 3, expectedTotalCents: 7500 };
@@ -185,7 +96,7 @@ describe("issuing a month's invoices", () => {
   });
 
   it("refuses when prices changed after the preview, or a class level has none", async () => {
-    const s = await makeSchool();
+    const s = await makeFinanceSchool();
     await s.student(s.hodan, s.sections.hodan1);
     const empty = { branchId: s.hodan, month: month(), expectedCount: 0, expectedTotalCents: 0 };
     expect((await previewInvoices(s.admin, empty)).missingPrices.map((l) => l.nameEn)).toEqual(["Grade 1"]);
@@ -206,7 +117,7 @@ describe("issuing a month's invoices", () => {
   });
 
   it("bills from the month a student was put in a section, whatever the day, and not after they leave", async () => {
-    const s = await makeSchool();
+    const s = await makeFinanceSchool();
     await s.fee("MONTHLY", "Tuition", { [s.grade1]: "25", [s.grade2]: "30" });
     const id = await s.student(s.hodan, s.sections.hodan1);
     const count = async (offset: number) => (await previewInvoices(s.admin, { branchId: s.hodan, month: month(offset) })).count;
@@ -226,7 +137,7 @@ describe("issuing a month's invoices", () => {
   });
 
   it("goes no further ahead than next month, and stays within a Branch and School", async () => {
-    const s = await makeSchool();
+    const s = await makeFinanceSchool();
     await s.fee("MONTHLY", "Tuition", { [s.grade1]: "25" });
     await s.student(s.hodan, s.sections.hodan1);
     await s.bill(s.admin, s.hodan, month(1));
@@ -245,7 +156,7 @@ describe("issuing a month's invoices", () => {
 
 describe("one-off fees", () => {
   it("take the fee structure's price and go on the next invoice, once", async () => {
-    const s = await makeSchool();
+    const s = await makeFinanceSchool();
     await s.fee("MONTHLY", "Tuition", { [s.grade1]: "25" });
     const uniform = await s.fee("ONE_OFF", "Uniform", { [s.grade1]: "12" });
     const id = await s.student(s.hodan, s.sections.hodan1);
@@ -257,18 +168,18 @@ describe("one-off fees", () => {
     await s.bill(s.admin, s.hodan);
     const account = await studentAccount(s.admin, id);
     expect(account.waiting).toEqual([]);
-    expect(account.invoices.map((i) => i.totalCents)).toEqual([3700]);
+    expect(account.invoices.map((i) => i.billedCents)).toEqual([3700]);
     const [line] = (await getInvoice(s.admin, account.invoices[0].id))!.lines.filter((l) => l.chargeId);
     await rejectsWith(removeCharge(s.admin, id, line.chargeId!), "ALREADY_BILLED");
 
     // After this month's invoice, another uniform waits for next month's.
     await addCharge(s.admin, id, uniform);
     await s.bill(s.admin, s.hodan, month(1));
-    expect((await studentAccount(s.admin, id)).invoices.map((i) => i.totalCents)).toEqual([3700, 3700]);
+    expect((await studentAccount(s.admin, id)).invoices.map((i) => i.billedCents)).toEqual([3700, 3700]);
   });
 
   it("are refused without a price, for a monthly fee, or for a student not in a section", async () => {
-    const s = await makeSchool();
+    const s = await makeFinanceSchool();
     const tuition = await s.fee("MONTHLY", "Tuition", { [s.grade1]: "25" });
     const exam = await s.fee("ONE_OFF", "Exam", { [s.grade2]: "4" });
     const id = await s.student(s.hodan, s.sections.hodan1);
@@ -281,7 +192,7 @@ describe("one-off fees", () => {
 
 describe("paying ahead", () => {
   it("issues the student's next unbilled months, stopping at the end of the year", async () => {
-    const s = await makeSchool();
+    const s = await makeFinanceSchool();
     await s.fee("MONTHLY", "Tuition", { [s.grade1]: "25" });
     const id = await s.student(s.hodan, s.sections.hodan1);
     await s.student(s.hodan, s.sections.hodan1); // someone else, untouched
@@ -295,16 +206,16 @@ describe("paying ahead", () => {
 
 describe("what the database itself refuses", () => {
   it("won't change or delete an issued invoice, for the School's role or the platform's", async () => {
-    const s = await makeSchool();
+    const s = await makeFinanceSchool();
     await s.fee("MONTHLY", "Tuition", { [s.grade1]: "25" });
     await s.student(s.hodan, s.sections.hodan1);
     await s.bill(s.admin, s.hodan);
-    const asSchool = (work: Parameters<typeof forSchool>[1]) => forSchool(s.id, work);
+    const asSchool = (work: Parameters<typeof forSchool>[1]) => forSchool(s.schoolId, work);
     await expect(asSchool((db) => db.invoiceLine.updateMany({ data: { amountCents: 1 } }))).rejects.toThrow(/permission denied/);
     await expect(asSchool((db) => db.invoiceLine.deleteMany())).rejects.toThrow(/permission denied/);
     await expect(asSchool((db) => db.studentInvoice.deleteMany())).rejects.toThrow(/permission denied/);
     await expect(
-      platformDb().invoiceLine.updateMany({ where: { schoolId: s.id }, data: { amountCents: 1 } }),
+      platformDb().invoiceLine.updateMany({ where: { schoolId: s.schoolId }, data: { amountCents: 1 } }),
     ).rejects.toThrow(/permission denied/);
   });
 });

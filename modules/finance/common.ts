@@ -38,10 +38,11 @@ export const lastDayOf = (month: Date) => new Date(addMonths(month, 1).getTime()
 export const monthKey = (d: Date) => d.toISOString().slice(0, 7);
 
 // Passes errors with a code through; turns database rule violations into codes.
-export function translateDbError(error: unknown, codes: { unique?: string; foreignKey?: string }): never {
+export function translateDbError(error: unknown, codes: { unique?: string; foreignKey?: string; exclusion?: string }): never {
   if (error instanceof FinanceError || error instanceof StudentError) throw error;
   const state = dbErrorCode(error);
   if (state === "23505" && codes.unique) throw new FinanceError(codes.unique);
   if (state === "23503" && codes.foreignKey) throw new FinanceError(codes.foreignKey);
+  if (state === "23P01" && codes.exclusion) throw new FinanceError(codes.exclusion);
   throw error;
 }

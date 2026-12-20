@@ -11,7 +11,7 @@ import { requireSchool } from "@/server/tenant/school-context";
 // and action still calls requireSchool() itself: a layout doesn't re-run on
 // every navigation, and it never protects server actions.
 
-type NavItem = { key: "overview" | "students" | "academicYears" | "structure" | "sections" | "teaching" | "calendar" | "staff" | "invoices" | "fees"; href: string; permission?: Permission };
+type NavItem = { key: "overview" | "students" | "academicYears" | "structure" | "sections" | "teaching" | "calendar" | "staff" | "invoices" | "debts" | "cash" | "fees"; href: string; permission?: Permission };
 
 export default function SchoolLayout({ children, params }: LayoutProps<"/school/[schoolId]">) {
   return (
@@ -32,6 +32,8 @@ async function SchoolHeader({ params }: { params: Promise<{ schoolId: string }> 
     { key: "overview", href: `/school/${schoolId}` },
     { key: "students", href: `/school/${schoolId}/students`, permission: "student.read" },
     { key: "invoices", href: `/school/${schoolId}/finance/invoices`, permission: "finance.report.read" },
+    { key: "debts", href: `/school/${schoolId}/finance/debts`, permission: "finance.report.read" },
+    { key: "cash", href: `/school/${schoolId}/finance/cash`, permission: "finance.report.read" },
     { key: "fees", href: `/school/${schoolId}/finance/fees`, permission: "finance.report.read" },
     { key: "academicYears", href: `/school/${schoolId}/academic-years`, permission: "academic.read" },
     { key: "structure", href: `/school/${schoolId}/structure`, permission: "academic.read" },

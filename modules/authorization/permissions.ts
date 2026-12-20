@@ -33,6 +33,9 @@ export const PERMISSIONS = [
   "fee.manage",
   "invoice.create",
   "payment.record",
+  "payment.reverse", // School Administrators only, like the next two
+  "invoice.adjust",
+  "arrangement.approve",
   "finance.report.read",
   // Imports and audit
   "import.upload",

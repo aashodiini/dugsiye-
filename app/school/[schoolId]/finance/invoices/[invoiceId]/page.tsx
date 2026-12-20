@@ -7,6 +7,7 @@ import { studentName } from "@/modules/students/students";
 import { getMessages } from "@/server/i18n/locale";
 import { requireSchool } from "@/server/tenant/school-context";
 import { PrintButton } from "../../forms";
+import { AdjustForm } from "../../payment-forms";
 
 type Props = PageProps<"/school/[schoolId]/finance/invoices/[invoiceId]">;
 
@@ -66,15 +67,41 @@ async function Invoice({ params }: Pick<Props, "params">) {
                 <td className="py-2 text-right tabular-nums">{formatCents(line.amountCents)}</td>
               </tr>
             ))}
+            {invoice.adjustments.map((a) => (
+              <tr key={a.id}>
+                <td className="py-2">{t.correction}: {a.reason}</td>
+                <td className="py-2 text-right tabular-nums">{formatCents(a.amountCents)}</td>
+              </tr>
+            ))}
           </tbody>
           <tfoot>
             <tr className="font-semibold">
               <th scope="row" className="py-2 text-left">{t.total}</th>
-              <td className="py-2 text-right tabular-nums">{formatCents(invoice.totalCents)}</td>
+              <td className="py-2 text-right tabular-nums">{formatCents(invoice.billedCents)}</td>
             </tr>
+            {invoice.paidCents > 0 && (
+              <>
+                <tr>
+                  <th scope="row" className="py-1 text-left font-normal">{t.paid}</th>
+                  <td className="py-1 text-right tabular-nums">{formatCents(invoice.paidCents)}</td>
+                </tr>
+                <tr className="font-semibold">
+                  <th scope="row" className="py-1 text-left">{t.remaining}</th>
+                  <td className="py-1 text-right tabular-nums">{formatCents(invoice.outstandingCents)}</td>
+                </tr>
+              </>
+            )}
           </tfoot>
         </table>
       </article>
+
+      {ctx.can("invoice.adjust") && (
+        <section className="flex flex-col gap-2 rounded-xl bg-white p-5 ring-1 ring-zinc-200 print:hidden">
+          <h2 className="font-medium">{staff.adjust}</h2>
+          <p className="text-sm text-zinc-600">{staff.adjustHint}</p>
+          <AdjustForm schoolId={schoolId} invoiceId={invoice.id} t={staff} />
+        </section>
+      )}
     </div>
   );
 }

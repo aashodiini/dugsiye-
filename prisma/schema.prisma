@@ -271,6 +271,7 @@ model Branch {
   closures           Closure[]
   students           Student[]
   invoices           StudentInvoice[]
+  payments           Payment[]
 
   @@unique([schoolId, id])
   @@unique([schoolId, code])
@@ -289,13 +290,18 @@ model SchoolMembership {
   createdAt   DateTime         @default(now()) @map("created_at")
   updatedAt   DateTime         @updatedAt @map("updated_at")
 
-  school             School              @relation(fields: [schoolId], references: [id])
-  user               User                @relation(fields: [userId], references: [id])
-  branches           MembershipBranch[]
-  staffProfile       StaffProfile?
-  teacherAssignments TeacherAssignment[]
-  chargesCreated     StudentCharge[]     @relation("chargesCreated")
-  invoicesIssued     StudentInvoice[]    @relation("invoicesIssued")
+  school               School                @relation(fields: [schoolId], references: [id])
+  user                 User                  @relation(fields: [userId], references: [id])
+  branches             MembershipBranch[]
+  staffProfile         StaffProfile?
+  teacherAssignments   TeacherAssignment[]
+  chargesCreated       StudentCharge[]       @relation("chargesCreated")
+  invoicesIssued       StudentInvoice[]      @relation("invoicesIssued")
+  paymentsRecorded     Payment[]             @relation("paymentsRecorded")
+  paymentsReversed     Payment[]             @relation("paymentsReversed")
+  adjustmentsMade      FinancialAdjustment[] @relation("adjustmentsMade")
+  arrangementsApproved PaymentArrangement[]  @relation("arrangementsApproved")
+  arrangementsRevoked  PaymentArrangement[]  @relation("arrangementsRevoked")
 
   @@unique([userId, schoolId])
   @@unique([schoolId, id])
@@ -598,12 +604,14 @@ model Student {
   createdAt            DateTime      @default(now()) @map("created_at")
   updatedAt            DateTime      @updatedAt @map("updated_at")
 
-  school      School            @relation(fields: [schoolId], references: [id])
-  branch      Branch            @relation(fields: [schoolId, branchId], references: [schoolId, id])
-  guardians   GuardianStudent[]
-  enrollments Enrollment[]
-  charges     StudentCharge[]
-  invoices    StudentInvoice[]
+  school       School               @relation(fields: [schoolId], references: [id])
+  branch       Branch               @relation(fields: [schoolId, branchId], references: [schoolId, id])
+  guardians    GuardianStudent[]
+  enrollments  Enrollment[]
+  charges      StudentCharge[]
+  invoices     StudentInvoice[]
+  payments     Payment[]
+  arrangements PaymentArrangement[]
 
   @@unique([schoolId, id])
   @@unique([schoolId, admissionNumber])
@@ -773,6 +781,7 @@ model BranchCounter {
   branchId          String @id @map("branch_id") @db.Uuid
   schoolId          String @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
   lastInvoiceNumber Int    @default(0) @map("last_invoice_number")
+  lastReceiptNumber Int    @default(0) @map("last_receipt_number")
 
   @@map("branch_counter")
 }
@@ -792,11 +801,13 @@ model StudentInvoice {
   issuedById     String   @map("issued_by_id") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at")
 
-  branch       Branch           @relation(fields: [schoolId, branchId], references: [schoolId, id])
-  student      Student          @relation(fields: [schoolId, studentId], references: [schoolId, id])
-  academicYear AcademicYear     @relation(fields: [schoolId, academicYearId], references: [schoolId, id])
-  issuedBy     SchoolMembership @relation("invoicesIssued", fields: [schoolId, issuedById], references: [schoolId, id])
+  branch       Branch                @relation(fields: [schoolId, branchId], references: [schoolId, id])
+  student      Student               @relation(fields: [schoolId, studentId], references: [schoolId, id])
+  academicYear AcademicYear          @relation(fields: [schoolId, academicYearId], references: [schoolId, id])
+  issuedBy     SchoolMembership      @relation("invoicesIssued", fields: [schoolId, issuedById], references: [schoolId, id])
   lines        InvoiceLine[]
+  allocations  PaymentAllocation[]
+  adjustments  FinancialAdjustment[]
 
   @@unique([schoolId, id])
   @@unique([studentId, billingMonth])
@@ -825,4 +836,112 @@ model InvoiceLine {
   @@unique([schoolId, chargeId])
   @@index([schoolId, invoiceId])
   @@map("invoice_line")
+}
+
+enum PaymentMethod {
+  CASH
+  MOBILE_MONEY
+  BANK_TRANSFER
+}
+
+enum MobileMoneyProvider {
+  EVC_PLUS
+  ZAAD
+  SAHAL
+  EDAHAB
+}
+
+// CONTEXT.md: Payment, Receipt, Reversal. Never edited or deleted: the
+// application's database role can only add payments and fill in the reversal
+// once. Its receipt number is unique and gapless per Branch.
+model Payment {
+  id             String               @id @default(uuid(7)) @db.Uuid
+  schoolId       String               @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  branchId       String               @map("branch_id") @db.Uuid
+  studentId      String               @map("student_id") @db.Uuid
+  receiptNumber  Int                  @map("receipt_number")
+  amountCents    Int                  @map("amount_cents")
+  method         PaymentMethod
+  mobileProvider MobileMoneyProvider? @map("mobile_provider")
+  reference      String?
+  receivedOn     DateTime             @map("received_on") @db.Date
+  recordedById   String               @map("recorded_by_id") @db.Uuid
+  createdAt      DateTime             @default(now()) @map("created_at")
+  reversedOn     DateTime?            @map("reversed_on") @db.Date
+  reversedAt     DateTime?            @map("reversed_at")
+  reversedById   String?              @map("reversed_by_id") @db.Uuid
+  reversalReason String?              @map("reversal_reason")
+
+  branch      Branch              @relation(fields: [schoolId, branchId], references: [schoolId, id])
+  student     Student             @relation(fields: [schoolId, studentId], references: [schoolId, id])
+  recordedBy  SchoolMembership    @relation("paymentsRecorded", fields: [schoolId, recordedById], references: [schoolId, id])
+  reversedBy  SchoolMembership?   @relation("paymentsReversed", fields: [schoolId, reversedById], references: [schoolId, id], onDelete: Restrict)
+  allocations PaymentAllocation[]
+
+  @@unique([schoolId, id])
+  @@unique([branchId, receiptNumber])
+  @@index([schoolId, branchId, receivedOn])
+  @@index([schoolId, studentId])
+  @@map("payment")
+}
+
+// Which invoices a payment paid, and how much of each. arrangementId is set
+// when it left part of that invoice unpaid, naming the approval that allowed it.
+model PaymentAllocation {
+  id            String  @id @default(uuid(7)) @db.Uuid
+  schoolId      String  @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  paymentId     String  @map("payment_id") @db.Uuid
+  invoiceId     String  @map("invoice_id") @db.Uuid
+  amountCents   Int     @map("amount_cents")
+  arrangementId String? @map("arrangement_id") @db.Uuid
+
+  payment     Payment             @relation(fields: [schoolId, paymentId], references: [schoolId, id])
+  invoice     StudentInvoice      @relation(fields: [schoolId, invoiceId], references: [schoolId, id])
+  arrangement PaymentArrangement? @relation(fields: [schoolId, arrangementId], references: [schoolId, id], onDelete: Restrict)
+
+  @@unique([paymentId, invoiceId])
+  @@index([schoolId, invoiceId])
+  @@map("payment_allocation")
+}
+
+// CONTEXT.md: Financial adjustment. Corrects a mistake on an issued invoice:
+// positive adds to it, negative takes off.
+model FinancialAdjustment {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  schoolId    String   @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  invoiceId   String   @map("invoice_id") @db.Uuid
+  amountCents Int      @map("amount_cents")
+  reason      String
+  madeById    String   @map("made_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  invoice StudentInvoice   @relation(fields: [schoolId, invoiceId], references: [schoolId, id])
+  madeBy  SchoolMembership @relation("adjustmentsMade", fields: [schoolId, madeById], references: [schoolId, id])
+
+  @@index([schoolId, invoiceId])
+  @@map("financial_adjustment")
+}
+
+// CONTEXT.md: Payment arrangement. Both months included; a student's
+// arrangements that haven't been revoked never overlap (exclusion constraint).
+model PaymentArrangement {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  schoolId     String    @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  studentId    String    @map("student_id") @db.Uuid
+  fromMonth    DateTime  @map("from_month") @db.Date
+  untilMonth   DateTime  @map("until_month") @db.Date
+  reason       String
+  approvedById String    @map("approved_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at")
+  revokedAt    DateTime? @map("revoked_at")
+  revokedById  String?   @map("revoked_by_id") @db.Uuid
+
+  student     Student             @relation(fields: [schoolId, studentId], references: [schoolId, id])
+  approvedBy  SchoolMembership    @relation("arrangementsApproved", fields: [schoolId, approvedById], references: [schoolId, id])
+  revokedBy   SchoolMembership?   @relation("arrangementsRevoked", fields: [schoolId, revokedById], references: [schoolId, id], onDelete: Restrict)
+  allocations PaymentAllocation[]
+
+  @@unique([schoolId, id])
+  @@index([schoolId, studentId])
+  @@map("payment_arrangement")
 }
