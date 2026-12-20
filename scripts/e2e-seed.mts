@@ -64,6 +64,7 @@ const sectionsSchool = await db.school.create({
         { nameSo: "Fasalka 3", nameEn: "Grade 3", levelOrder: 3 },
       ],
     },
+    enrollmentPeriods: { create: { startDate: daysFromNow(-5), endDate: daysFromNow(5) } },
     subjects: {
       create: [
         { code: "MATH", nameSo: "Xisaab", nameEn: "Mathematics" },

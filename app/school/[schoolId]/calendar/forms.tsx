@@ -3,7 +3,14 @@
 import { useActionState, useState, useTransition } from "react";
 import { format } from "@/i18n/locales";
 import type { Messages } from "@/i18n/messages/en";
-import { createClosureAction, deleteClosureAction, setDaysOffAction, type ActionState } from "./actions";
+import {
+  createClosureAction,
+  createPeriodAction,
+  deleteClosureAction,
+  deletePeriodAction,
+  setDaysOffAction,
+  type ActionState,
+} from "./actions";
 
 type T = Messages["school"]["closures"];
 
@@ -97,6 +104,31 @@ export function ClosureForm({
   );
 }
 
+export function PeriodForm({ schoolId, t }: { schoolId: string; t: T }) {
+  const [state, action, pending] = useActionState(createPeriodAction.bind(null, schoolId), undefined);
+  const error = errorText(t, state);
+  return (
+    <form action={action} aria-label={t.newPeriod} className="flex flex-col gap-2">
+      <div key={state?.ok ?? 0} className="flex flex-wrap items-end gap-3">
+        <label className={label}>
+          {t.periodStart}
+          <input type="date" name="startDate" required className={input} />
+        </label>
+        <label className={label}>
+          {t.periodEnd}
+          <input type="date" name="endDate" required className={input} />
+        </label>
+        <button className={button} disabled={pending}>{t.newPeriod}</button>
+      </div>
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    </form>
+  );
+}
+
+export function DeletePeriodButton({ schoolId, periodId, t }: { schoolId: string; periodId: string; t: T }) {
+  return <DeleteButton t={t} confirm={t.confirmDeletePeriod} run={() => deletePeriodAction(schoolId, periodId)} />;
+}
+
 export function DeleteClosureButton({
   schoolId,
   closureId,
@@ -108,6 +140,16 @@ export function DeleteClosureButton({
   name: string;
   t: T;
 }) {
+  return (
+    <DeleteButton
+      t={t}
+      confirm={format(t.confirmDelete, { name })}
+      run={() => deleteClosureAction(schoolId, closureId)}
+    />
+  );
+}
+
+function DeleteButton({ t, confirm, run }: { t: T; confirm: string; run: () => Promise<ActionState> }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -117,8 +159,8 @@ export function DeleteClosureButton({
         type="button"
         disabled={pending}
         onClick={() => {
-          if (!window.confirm(format(t.confirmDelete, { name }))) return;
-          startTransition(async () => setError(errorText(t, await deleteClosureAction(schoolId, closureId))));
+          if (!window.confirm(confirm)) return;
+          startTransition(async () => setError(errorText(t, await run())));
         }}
         className="rounded-md px-2 py-1 text-xs text-red-700 ring-1 ring-red-200 hover:bg-red-50 disabled:opacity-50"
       >

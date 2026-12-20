@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import { listClosures, weeklyDaysOff } from "@/modules/academics/calendar";
+import { listEnrollmentPeriods } from "@/modules/academics/enrollment-periods";
 import { todayIn } from "@/modules/academics/years";
 import { forSchool } from "@/server/database/school";
 import { getMessages } from "@/server/i18n/locale";
 import { requireSchool } from "@/server/tenant/school-context";
-import { ClosureForm, DaysOffForm, DeleteClosureButton } from "./forms";
+import { ClosureForm, DaysOffForm, DeleteClosureButton, DeletePeriodButton, PeriodForm } from "./forms";
 
 export default function CalendarPage({ params }: PageProps<"/school/[schoolId]/calendar">) {
   return (
@@ -29,6 +30,7 @@ async function Calendar({ params }: { params: Promise<{ schoolId: string }> }) {
 
   const daysOff = await weeklyDaysOff(ctx);
   const closures = await listClosures(ctx);
+  const periods = await listEnrollmentPeriods(ctx);
   const branches = manage ? await forSchool(schoolId, (db) => db.branch.findMany({ orderBy: { code: "asc" } })) : [];
 
   // 2024-01-01 was a Monday, ISO weekday 1.
@@ -58,6 +60,29 @@ async function Calendar({ params }: { params: Promise<{ schoolId: string }> }) {
             {weekdays.filter((w) => daysOff.includes(w.day)).map((w) => w.name).join(", ") || t.none}
           </p>
         )}
+      </section>
+
+      <section aria-labelledby="periods" className={card}>
+        <h2 id="periods" className="font-medium">{t.periods}</h2>
+        <p className="mb-3 text-sm text-zinc-600">{t.periodsHint}</p>
+        {periods.length === 0 ? (
+          <p className="text-sm text-zinc-600">{t.none}</p>
+        ) : (
+          <ul className="divide-y divide-zinc-100 text-sm">
+            {periods.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                <span>
+                  {day(p.startDate)} – {day(p.endDate)}
+                  {p.startDate <= today && p.endDate >= today && (
+                    <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">{t.openNow}</span>
+                  )}
+                </span>
+                {ctx.can("academic.manage") && <DeletePeriodButton schoolId={schoolId} periodId={p.id} t={t} />}
+              </li>
+            ))}
+          </ul>
+        )}
+        {ctx.can("academic.manage") && <div className="mt-3"><PeriodForm schoolId={schoolId} t={t} /></div>}
       </section>
 
       {manage && (

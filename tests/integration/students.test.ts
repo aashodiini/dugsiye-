@@ -1,5 +1,12 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { AcademicError } from "@/modules/academics/common";
+import {
+  admissionStatus,
+  createEnrollmentPeriod,
+  deleteEnrollmentPeriod,
+  listEnrollmentPeriods,
+} from "@/modules/academics/enrollment-periods";
 import { roleCan, type Permission, type SchoolRole } from "@/modules/authorization/permissions";
 import { StudentError } from "@/modules/students/common";
 import {
@@ -54,6 +61,7 @@ async function makeSchool(tag: string) {
           { name: "Now", startDate: new Date(isoDay(-60)), endDate: new Date(isoDay(200)) },
         ],
       },
+      enrollmentPeriods: { create: { startDate: new Date(isoDay(-2)), endDate: new Date(isoDay(2)) } },
       classLevels: { create: { nameSo: "Fasalka 1", nameEn: "Grade 1", levelOrder: 1 } },
       subjects: { create: { code: "MATH", nameSo: "Xisaab", nameEn: "Mathematics" } },
     },
@@ -150,6 +158,35 @@ describe("admission numbers", () => {
     await rejectsWith(register(admin, { admissionNumber: "0001" }), "NUMBER_TAKEN");
     await rejectsWith(register(admin, { admissionNumber: "bad number!" }), "INVALID_NUMBER");
     expect((await listStudents(admin, {})).total).toBe(before);
+  });
+});
+
+describe("enrollment periods", () => {
+  it("close registration to everyone outside their dates, and open it again", async () => {
+    const other = await makeSchool("p");
+    const boss = other.ctx("SCHOOL_ADMIN");
+    const [current] = await listEnrollmentPeriods(boss);
+    await deleteEnrollmentPeriod(boss, current.id);
+    await createEnrollmentPeriod(boss, { startDate: isoDay(-40), endDate: isoDay(-3) });
+    await createEnrollmentPeriod(boss, { startDate: isoDay(30), endDate: isoDay(40) });
+
+    const inOther = () => register(boss, { branchId: other.hodan });
+    await rejectsWith(inOther(), "REGISTRATION_CLOSED");
+    expect(await admissionStatus(boss)).toEqual({ open: false, nextStart: new Date(`${isoDay(30)}T00:00:00.000Z`) });
+
+    await createEnrollmentPeriod(boss, { startDate: isoDay(-1), endDate: isoDay(1) });
+    expect((await admissionStatus(boss)).open).toBe(true);
+    await inOther();
+  });
+
+  it("can't overlap or run backwards, and only School-wide administrators set them", async () => {
+    const refuse = (ctx: Ctx, startDate: string, endDate: string, code: string) =>
+      expect(createEnrollmentPeriod(ctx, { startDate, endDate })).rejects.toThrow(new AcademicError(code));
+    await refuse(admin, isoDay(1), isoDay(9), "DATES_OVERLAP");
+    await refuse(admin, isoDay(90), isoDay(80), "INVALID_DATES");
+    await refuse(a.ctx("REGISTRAR"), isoDay(80), isoDay(90), "FORBIDDEN");
+    const [mine] = await listEnrollmentPeriods(admin);
+    await expect(deleteEnrollmentPeriod(b.ctx("SCHOOL_ADMIN"), mine.id)).rejects.toThrow(new AcademicError("NOT_FOUND"));
   });
 });
 

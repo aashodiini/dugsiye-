@@ -66,8 +66,11 @@ Somali naming parts: `givenName`, `fatherName`, and `grandfatherName` are requir
 **Admission number**
 A student's number, unique within the School and kept for life, including through a Branch transfer. The system suggests the next number, and the Registrar may type a different one, for example one the student already has in older records.
 
+**Enrollment period**
+The dates, set by the School Administrator, during which new students are admitted, normally after each examination period. They apply to every Branch and never overlap. Outside them nobody can register a student, whatever their role. Students coming back after leaving are not new admissions.
+
 **Registration**
-Adding a student to a School. It requires the student's name parts, gender, date of birth, a Branch, and at least one guardian, who becomes the primary contact and the fee payer. A section can be chosen then or later. If a student with the same three names exists, or the guardian's phone is already known, nothing is saved until the Registrar has decided.
+Adding a new student to a School, possible only during an enrollment period. It requires the student's name parts, gender, date of birth, a Branch, and at least one guardian, who becomes the primary contact and the fee payer. A section can be chosen then or later. If a student with the same three names exists, or the guardian's phone is already known, nothing is saved until the Registrar has decided.
 
 **Student status**
 `ACTIVE`, `WITHDRAWN` (left the School, with a date and reason, and can be taken back), or `GRADUATED`.

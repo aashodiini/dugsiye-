@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { createClosure, deleteClosure, setWeeklyDaysOff } from "@/modules/academics/calendar";
 import { AcademicError } from "@/modules/academics/common";
+import { createEnrollmentPeriod, deleteEnrollmentPeriod } from "@/modules/academics/enrollment-periods";
 import { requireSchool, type SchoolContext } from "@/server/tenant/school-context";
 
 // Each action re-runs the full School guard with the permission it needs.
@@ -41,4 +42,14 @@ export async function createClosureAction(schoolId: string, _prev: ActionState, 
 
 export async function deleteClosureAction(schoolId: string, closureId: string) {
   return run(schoolId, (ctx) => deleteClosure(ctx, closureId));
+}
+
+export async function createPeriodAction(schoolId: string, _prev: ActionState, form: FormData) {
+  return run(schoolId, (ctx) =>
+    createEnrollmentPeriod(ctx, { startDate: text(form, "startDate"), endDate: text(form, "endDate") }),
+  );
+}
+
+export async function deletePeriodAction(schoolId: string, periodId: string) {
+  return run(schoolId, (ctx) => deleteEnrollmentPeriod(ctx, periodId));
 }

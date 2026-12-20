@@ -234,18 +234,19 @@ model School {
   createdAt     DateTime     @default(now()) @map("created_at")
   updatedAt     DateTime     @updatedAt @map("updated_at")
 
-  createdBy     User               @relation(fields: [createdById], references: [id])
-  branches      Branch[]
-  memberships   SchoolMembership[]
-  invitations   Invitation[]
-  academicYears AcademicYear[]
-  terms         Term[]
-  classLevels   ClassLevel[]
-  subjects      Subject[]
-  week          SchoolWeek?
-  closures      Closure[]
-  students      Student[]
-  guardians     Guardian[]
+  createdBy         User               @relation(fields: [createdById], references: [id])
+  branches          Branch[]
+  memberships       SchoolMembership[]
+  invitations       Invitation[]
+  academicYears     AcademicYear[]
+  terms             Term[]
+  classLevels       ClassLevel[]
+  subjects          Subject[]
+  week              SchoolWeek?
+  closures          Closure[]
+  students          Student[]
+  guardians         Guardian[]
+  enrollmentPeriods EnrollmentPeriod[]
 
   @@map("school")
 }
@@ -670,4 +671,19 @@ model Enrollment {
   @@index([schoolId, sectionId, status])
   @@index([schoolId, studentId])
   @@map("enrollment")
+}
+
+// CONTEXT.md: Enrollment period. New students are admitted only on these
+// dates, both included. Periods never overlap (exclusion constraint).
+model EnrollmentPeriod {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  schoolId  String   @default(dbgenerated("app_current_school()")) @map("school_id") @db.Uuid
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+  createdAt DateTime @default(now()) @map("created_at")
+
+  school School @relation(fields: [schoolId], references: [id])
+
+  @@unique([schoolId, id])
+  @@map("enrollment_period")
 }

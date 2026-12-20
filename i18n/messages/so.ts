@@ -289,6 +289,13 @@ export const so = {
       title: "Kalandarka",
       daysOff: "Maalmaha fasaxa ee toddobaadka",
       daysOffHint: "Maalmahan lama filayo casharro, laan kasta.",
+      periods: "Xilliyada diiwaangelinta",
+      periodsHint: "Ardayda cusub waxaa la diiwaangelin karaa taariikhahan dhexdooda keliya, qof kasta iyo laan kasta.",
+      newPeriod: "Ku dar xilli",
+      periodStart: "Wuxuu furmayaa",
+      periodEnd: "Wuxuu xirmayaa kadib",
+      openNow: "Hadda waa furan yahay",
+      confirmDeletePeriod: "Ma tirtiraysaa xilligan diiwaangelinta? Haddii uu hadda furan yahay, diiwaangelintu isla markiiba way xirmaysaa.",
       newClosure: "Ku dar fasax ama xiritaan",
       nameSo: "Magaca oo Soomaali ah",
       nameEn: "Magaca oo Ingiriisi ah",
@@ -305,6 +312,7 @@ export const so = {
       delete: "Tirtir",
       confirmDelete: "Ma tirtiraysaa {name}? Maalmahaas waxaa loo tirin doonaa maalmo dugsi.",
       errors: {
+        DATES_OVERLAP: "Taariikhahani waxay ku dhacayaan xilli kale oo diiwaangelin.",
         NO_OPEN_DAYS: "Ugu yaraan hal maalin oo toddobaadka ah waa inay noqotaa maalin dugsi.",
         INVALID_DATES: "Maalinta ugu dambeysa waa inay la mid tahay ama ka dambaysaa maalinta ugu horreysa.",
         NOT_FOUND: "Hadda ma jirto. Dib u soo rar bogga.",
@@ -316,6 +324,8 @@ export const so = {
     students: {
       title: "Ardayda",
       register: "Diiwaangeli arday",
+      opensOn: "Xilliga xiga wuxuu furmayaa {date}.",
+      noPeriodPlanned: "Weli mid lama qorsheyn. Maamulaha dugsiga ayaa taariikhaha ka geliya bogga Kalandarka.",
       search: "Raadi",
       searchHint: "Magac, lambarka diiwaanka, ama taleefanka mas'uulka",
       count: "Ardayda la helay: {count}",
@@ -391,6 +401,7 @@ export const so = {
       readmit: "Dugsiga dib ugu soo celi",
       readmitHint: "Kadib, ardayga mar kale geli qayb.",
       errors: {
+        REGISTRATION_CLOSED: "Ardayda cusub waxaa la diiwaangelin karaa xilliga diiwaangelinta keliya.",
         NUMBER_TAKEN: "Arday kale ayaa horey u haysta lambarkaas.",
         INVALID_NUMBER: "Lambarka diiwaanka u isticmaal xarfo, tirooyin, jiitooyin iyo / keliya.",
         NO_FREE_NUMBER: "Lambar otomaatig ah oo bannaan ma jiro. Mid qor.",

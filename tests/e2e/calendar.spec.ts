@@ -50,6 +50,15 @@ test("a School Administrator sets days off and closures, and a teacher sees thei
     "Maalinta ugu dambeysa waa inay la mid tahay ama ka dambaysaa maalinta ugu horreysa.",
   );
 
+  // Enrollment periods: one is open now; an overlapping one is refused.
+  const periods = page.getByRole("region", { name: "Xilliyada diiwaangelinta" });
+  await expect(periods.getByText("Hadda waa furan yahay")).toBeVisible();
+  const period = periods.getByRole("form", { name: "Ku dar xilli" });
+  await period.getByLabel("Wuxuu furmayaa").fill("2026-01-01");
+  await period.getByLabel("Wuxuu xirmayaa kadib").fill("2098-12-31");
+  await period.getByRole("button", { name: "Ku dar xilli" }).click();
+  await expect(period.getByRole("alert")).toHaveText("Taariikhahani waxay ku dhacayaan xilli kale oo diiwaangelin.");
+
   // The Hodan teacher sees the School's holiday, not Wadajir's closure, and no controls.
   const teacherContext = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "10.0.0.9" } });
   const teacher = await teacherContext.newPage();

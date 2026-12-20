@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { format } from "@/i18n/locales";
+import { admissionStatus } from "@/modules/academics/enrollment-periods";
 import { todayIn } from "@/modules/academics/years";
 import { suggestAdmissionNumber } from "@/modules/students/students";
 import { getMessages } from "@/server/i18n/locale";
@@ -20,6 +22,24 @@ async function NewStudent({ params }: { params: Promise<{ schoolId: string }> })
   const ctx = await requireSchool(schoolId, "student.create");
   const messages = getMessages(ctx.identity.preferredLocale);
   const t = messages.school.students;
+
+  const { open, nextStart } = await admissionStatus(ctx);
+  if (!open) {
+    const day = new Intl.DateTimeFormat(ctx.identity.preferredLocale === "so" ? "so-SO" : "en-GB", {
+      dateStyle: "long",
+      timeZone: "UTC",
+    });
+    return (
+      <div className="flex flex-col gap-5">
+        <Link href={`/school/${schoolId}/students`} className="text-sm text-zinc-600 underline">← {t.title}</Link>
+        <h1 className="text-xl font-semibold">{t.register}</h1>
+        <p className="rounded-xl bg-amber-50 p-5 text-sm ring-1 ring-amber-200">
+          {t.errors.REGISTRATION_CLOSED}{" "}
+          {nextStart ? format(t.opensOn, { date: day.format(nextStart) }) : t.noPeriodPlanned}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-5">

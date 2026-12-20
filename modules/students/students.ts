@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
+import { isAdmitting } from "@/modules/academics/enrollment-periods";
 import { normalizePhone } from "@/server/auth/identity";
 import { forSchool, type SchoolDb } from "@/server/database/school";
 import { inBranchScope } from "@/server/tenant/school-context";
@@ -110,7 +111,7 @@ export type RegisterResult =
   | { status: "review"; duplicates: DuplicateStudent[]; guardianMatches: GuardianMatch[] };
 
 // Registers a student with their guardian, and enrolls them if a section is
-// given, all or nothing. If the same three names already exist, or the
+// given, all or nothing. Refused for everyone outside an enrollment period. If the same three names already exist, or the
 // guardian's phone is already known, nothing is saved and the matches come
 // back for the Registrar to decide.
 export async function registerStudent(
@@ -131,6 +132,7 @@ export async function registerStudent(
 
   try {
     return await forSchool(ctx.school.id, async (db) => {
+      if (!(await isAdmitting(db, ctx.school))) throw new StudentError("REGISTRATION_CLOSED");
       if (!(await db.branch.findUnique({ where: { id: branchId } }))) throw new StudentError("NOT_FOUND");
 
       const same = confirmDuplicate

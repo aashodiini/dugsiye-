@@ -286,6 +286,13 @@ export const en = {
       title: "Calendar",
       daysOff: "Weekly days off",
       daysOffHint: "No lessons are expected on these days, at any Branch.",
+      periods: "Enrollment periods",
+      periodsHint: "New students can be registered only between these dates, by anyone at any Branch.",
+      newPeriod: "Add a period",
+      periodStart: "Opens on",
+      periodEnd: "Closes after",
+      openNow: "Open now",
+      confirmDeletePeriod: "Delete this enrollment period? If it is open now, registration closes at once.",
       newClosure: "Add a holiday or closure",
       nameSo: "Name in Somali",
       nameEn: "Name in English",
@@ -302,6 +309,7 @@ export const en = {
       delete: "Delete",
       confirmDelete: "Delete {name}? Those days will count as school days.",
       errors: {
+        DATES_OVERLAP: "These dates overlap another enrollment period.",
         NO_OPEN_DAYS: "At least one day of the week must be a school day.",
         INVALID_DATES: "The last day must be on or after the first day.",
         NOT_FOUND: "It no longer exists. Reload the page.",
@@ -313,6 +321,8 @@ export const en = {
     students: {
       title: "Students",
       register: "Register a student",
+      opensOn: "The next one opens on {date}.",
+      noPeriodPlanned: "None is planned yet. A School administrator sets the dates on the Calendar page.",
       search: "Search",
       searchHint: "Name, admission number, or guardian's phone",
       count: "Students found: {count}",
@@ -388,6 +398,7 @@ export const en = {
       readmit: "Take back into the School",
       readmitHint: "Afterwards, put the student in a section again.",
       errors: {
+        REGISTRATION_CLOSED: "New students can only be registered during an enrollment period.",
         NUMBER_TAKEN: "Another student already has that admission number.",
         INVALID_NUMBER: "Use only letters, numbers, dashes and slashes in the admission number.",
         NO_FREE_NUMBER: "No automatic number is free. Type one instead.",
